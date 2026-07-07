@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base target="_top">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      font-size: 13px;
+      padding: 18px 20px;
+      color: #202124;
+    }
+    p { margin: 0 0 12px; }
+    input[type="file"] { display: block; margin: 0 0 14px; }
+    button {
+      padding: 8px 22px;
+      background: #1a73e8;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    button:disabled { background: #9aa0a6; cursor: default; }
+    #status { margin-top: 16px; }
+    .ok   { background: #e6f4ea; color: #137333; padding: 8px 10px; border-radius: 4px; }
+    .warn { background: #fef7e0; color: #7a5c00; padding: 5px 10px; margin: 4px 0; border-radius: 3px; }
+    .err  { background: #fce8e6; color: #c5221f; padding: 8px 10px; border-radius: 4px; }
+    .warn-list { margin: 8px 0 0; }
+  </style>
+</head>
+<body>
+  <p>Select an RZ export file (.xlsx) to merge into the Registrations sheet.</p>
+  <input type="file" id="fileInput" accept=".xlsx">
+  <button id="syncBtn" onclick="startSync()">Sync</button>
+  <div id="status"></div>
+
+  <script>
+    function startSync() {
+      var input = document.getElementById('fileInput');
+      if (!input.files.length) {
+        setStatus('<div class="err">Please select an .xlsx file first.</div>');
+        return;
+      }
+      var file = input.files[0];
+      var btn  = document.getElementById('syncBtn');
+      btn.disabled = true;
+      setStatus('Reading file…');
+
+      var reader = new FileReader();
+      reader.onload = function(e) {
+        // Strip the data URI prefix — Utilities.base64Decode() expects bare base64.
+        var base64 = e.target.result.split(',')[1];
+        setStatus('Uploading and syncing — this may take up to 30 seconds…');
+        google.script.run
+          .withSuccessHandler(onDone)
+          .withFailureHandler(onError)
+          .processRZUpload(file.name, base64);
+      };
+      reader.onerror = function() {
+        btn.disabled = false;
+        setStatus('<div class="err">Could not read the selected file.</div>');
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function onDone(result) {
+      document.getElementById('syncBtn').disabled = false;
+      if (!result.success) {
+        setStatus('<div class="err"><strong>Error:</strong> ' + esc(result.error) + '</div>');
+        return;
+      }
+      var html = '<div class="ok">'
+        + 'Sync complete. &nbsp;'
+        + 'Added: <strong>' + result.added + '</strong> &nbsp;|&nbsp; '
+        + 'Updated: <strong>' + result.updated + '</strong> &nbsp;|&nbsp; '
+        + 'Unchanged: <strong>' + result.skipped + '</strong> &nbsp;|&nbsp; '
+        + 'Total: <strong>' + result.total + '</strong>'
+        + '</div>';
+      if (result.warnings && result.warnings.length) {
+        html += '<div class="warn-list"><strong>Warnings (' + result.warnings.length + '):</strong>';
+        result.warnings.forEach(function(w) {
+          html += '<div class="warn">&#9888; ' + esc(w) + '</div>';
+        });
+        html += '</div>';
+      }
+      setStatus(html);
+    }
+
+    function onError(err) {
+      document.getElementById('syncBtn').disabled = false;
+      setStatus('<div class="err"><strong>Script error:</strong> ' + esc(err.message) + '</div>');
+    }
+
+    function setStatus(html) {
+      document.getElementById('status').innerHTML = html;
+    }
+
+    function esc(s) {
+      return String(s)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+  </script>
+</body>
+</html>
