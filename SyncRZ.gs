@@ -32,7 +32,7 @@ const SUBEVENT_TO_TYPE = {
 // ── Entry point ─────────────────────────────────────────────────────────────
 
 function showSyncDialog() {
-  var html = HtmlService.createHtmlOutputFromFile('SyncRZ')
+  var html = HtmlService.createHtmlOutputFromFile('SyncRZDialog')
     .setWidth(500)
     .setHeight(360);
   SpreadsheetApp.getUi().showModalDialog(html, 'Sync RZ Export');
