@@ -1,0 +1,747 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026 — Assignments</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #212529;
+      padding-bottom: 260px; /* room for fixed edit panel */
+    }
+
+    /* ── Header ── */
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; flex: 1; }
+    .worker-wrap { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .worker-wrap label { font-size: 13px; opacity: 0.85; }
+    #workerName {
+      padding: 4px 8px;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      font-size: 13px;
+      width: 155px;
+    }
+    #workerName.missing { border-color: #ff6b6b; }
+
+    /* ── Filters ── */
+    #filters {
+      background: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #dee2e6;
+    }
+    .type-tabs { display: flex; gap: 4px; }
+    .tab-btn {
+      padding: 5px 12px;
+      border: 1px solid #ced4da;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: #003087; color: #fff; border-color: #003087; }
+    #assignSearch {
+      padding: 5px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 13px;
+      width: 180px;
+    }
+    #assignSearch:focus { outline: none; border-color: #003087; }
+    #scanBtn {
+      margin-left: auto;
+      padding: 5px 14px;
+      background: #6c757d;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #scanBtn:hover { background: #495057; }
+
+    /* ── Load message ── */
+    #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
+
+    /* ── Table ── */
+    #tableWrap {
+      margin: 12px 18px 0;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #6c757d;
+      background: #f8f9fa;
+      border-bottom: 1px solid #dee2e6;
+      white-space: nowrap;
+    }
+    tbody tr { border-bottom: 1px solid #f1f3f5; cursor: pointer; }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #eef2ff; }
+    tbody tr.selected { background: #dce8ff; }
+    td { padding: 9px 12px; vertical-align: middle; }
+    .td-name { font-weight: bold; }
+    .td-dim  { color: #6c757d; font-size: 13px; }
+    .td-assign { font-size: 13px; }
+    .unset { color: #adb5bd; font-style: italic; }
+
+    .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
+    .t-STUDENT_CADET  { background: #cfe2ff; color: #084298; }
+    .t-CADET_CADRE    { background: #e9d8fd; color: #4a1d96; }
+    .t-SENIOR_MEMBER  { background: #fff3cd; color: #664d03; }
+
+    #emptyMsg { padding: 20px; text-align: center; color: #6c757d; }
+
+    /* ── Fixed edit panel ── */
+    #editPanel {
+      position: fixed;
+      bottom: 0; left: 0; right: 0;
+      background: #fff;
+      border-top: 3px solid #003087;
+      padding: 14px 18px;
+      z-index: 20;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+    }
+    #editHeader {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    #editHeader span { font-weight: normal; font-size: 13px; color: #6c757d; }
+    #editClose {
+      margin-left: auto;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #6c757d;
+      padding: 0 4px;
+    }
+    .edit-fields {
+      display: flex;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+      align-items: flex-end;
+    }
+    .edit-field label { display: block; font-size: 11px; font-weight: bold; color: #6c757d; text-transform: uppercase; margin-bottom: 3px; }
+    .edit-field input {
+      padding: 7px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 14px;
+      width: 160px;
+    }
+    .edit-field input:focus { outline: none; border-color: #003087; }
+    #reviewBtn {
+      padding: 9px 24px;
+      background: #003087;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #reviewBtn:hover { background: #002060; }
+
+    /* ── Confirmation modal ── */
+    #modalOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #modal {
+      background: #fff;
+      border-radius: 8px;
+      padding: 24px;
+      max-width: 480px;
+      width: calc(100% - 32px);
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+    #modal h2 { margin: 0 0 16px; font-size: 17px; color: #003087; }
+
+    /* Person details block — the "one glance" confirmation panel */
+    #personDetails {
+      background: #f8f9fa;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      padding: 12px 14px;
+      margin-bottom: 16px;
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 6px 16px;
+    }
+    .pd-row { }
+    .pd-label { font-size: 11px; font-weight: bold; color: #6c757d; text-transform: uppercase; }
+    .pd-value { font-size: 15px; font-weight: bold; }
+
+    #assignmentSummary {
+      font-size: 13px;
+      color: #495057;
+      margin-bottom: 14px;
+    }
+    #assignmentSummary strong { color: #212529; }
+
+    /* Validation area */
+    #validationArea { margin-bottom: 14px; }
+    #checkingMsg { color: #6c757d; font-size: 13px; }
+    .v-block {
+      background: #f8d7da;
+      color: #58151c;
+      border: 1px solid #f5c2c7;
+      border-radius: 5px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .v-warn {
+      background: #fff3cd;
+      color: #664d03;
+      border: 1px solid #ffecb5;
+      border-radius: 5px;
+      padding: 10px 14px;
+      font-size: 13px;
+      margin-bottom: 8px;
+    }
+    .v-ok {
+      color: #0a3622;
+      font-size: 13px;
+    }
+
+    /* Modal buttons */
+    .modal-btns { display: flex; gap: 10px; justify-content: flex-end; }
+    #cancelBtn {
+      padding: 8px 20px;
+      background: #e9ecef;
+      color: #212529;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #cancelBtn:hover { background: #dee2e6; }
+    #confirmBtn {
+      padding: 8px 22px;
+      background: #1a7f3c;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #confirmBtn:disabled { background: #6c757d; cursor: default; }
+    #confirmBtn:hover:not(:disabled) { background: #155f2d; }
+    #modalResultBanner {
+      margin-top: 10px;
+      padding: 8px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .mb-success { background: #d1e7dd; color: #0a3622; }
+    .mb-error   { background: #f8d7da; color: #58151c; }
+
+    /* ── Conflict scan modal ── */
+    #conflictOverlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.45);
+      z-index: 30;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    #conflictModal {
+      background: #fff;
+      border-radius: 8px;
+      padding: 24px;
+      max-width: 520px;
+      width: calc(100% - 32px);
+      max-height: 80vh;
+      overflow-y: auto;
+      box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+    }
+    #conflictModal h2 { margin: 0 0 14px; font-size: 17px; color: #58151c; }
+    .conflict-room { margin-bottom: 12px; border: 1px solid #f5c2c7; border-radius: 5px; padding: 10px 14px; }
+    .conflict-room strong { color: #58151c; }
+    .conflict-occ { font-size: 13px; color: #495057; margin-top: 4px; }
+    #conflictCloseBtn {
+      margin-top: 14px;
+      padding: 7px 20px;
+      background: #003087;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>MAWG Encampment 2026 &mdash; Flight &amp; Room Assignments</h1>
+  <div class="worker-wrap">
+    <label for="workerName">Worker:</label>
+    <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
+  </div>
+</header>
+
+<div id="filters" style="display:none">
+  <div class="type-tabs">
+    <button class="tab-btn active" data-type="ALL"           onclick="setTypeFilter(this)">All</button>
+    <button class="tab-btn"        data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Students</button>
+    <button class="tab-btn"        data-type="CADET_CADRE"   onclick="setTypeFilter(this)">Cadre</button>
+    <button class="tab-btn"        data-type="SENIOR_MEMBER" onclick="setTypeFilter(this)">Seniors</button>
+  </div>
+  <input id="assignSearch" type="text" placeholder="Name or CAPID&hellip;" autocomplete="off"
+    oninput="renderTable()">
+  <button id="scanBtn" onclick="openConflictScan()">&#9888; Scan Room Conflicts</button>
+</div>
+
+<div id="loadMsg">Loading&hellip;</div>
+
+<div id="tableWrap" style="display:none">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>CAPID</th>
+        <th>Unit</th>
+        <th>Type</th>
+        <th>Flight</th>
+        <th>Building</th>
+        <th>Room</th>
+      </tr>
+    </thead>
+    <tbody id="assignBody"></tbody>
+  </table>
+  <div id="emptyMsg" style="display:none">No matching people.</div>
+</div>
+
+<!-- Fixed edit panel -->
+<div id="editPanel" style="display:none">
+  <div id="editHeader">
+    <span id="editName"></span>
+    <span id="editMeta"></span>
+    <button id="editClose" onclick="closeEditPanel()" title="Close">&times;</button>
+  </div>
+  <div class="edit-fields">
+    <div class="edit-field">
+      <label for="inputFlight">Flight</label>
+      <input id="inputFlight" type="text" placeholder="e.g. Alpha" autocomplete="off">
+    </div>
+    <div class="edit-field">
+      <label for="inputBuilding">Building</label>
+      <input id="inputBuilding" type="text" placeholder="e.g. Barracks A" autocomplete="off">
+    </div>
+    <div class="edit-field">
+      <label for="inputRoom">Room</label>
+      <input id="inputRoom" type="text" placeholder="e.g. 101" autocomplete="off">
+    </div>
+    <button id="reviewBtn" onclick="openConfirmModal()">Review &amp; Save</button>
+  </div>
+</div>
+
+<!-- Confirmation modal -->
+<div id="modalOverlay" style="display:none">
+  <div id="modal">
+    <h2>Confirm Assignment</h2>
+
+    <!-- Person details — always shown, prominently, before any save -->
+    <div id="personDetails">
+      <div class="pd-row"><div class="pd-label">Name</div><div class="pd-value" id="pdName"></div></div>
+      <div class="pd-row"><div class="pd-label">CAPID</div><div class="pd-value" id="pdCapid"></div></div>
+      <div class="pd-row"><div class="pd-label">Unit</div><div class="pd-value" id="pdUnit"></div></div>
+      <div class="pd-row"><div class="pd-label">Gender</div><div class="pd-value" id="pdGender"></div></div>
+    </div>
+
+    <div id="assignmentSummary"></div>
+
+    <!-- Validation results -->
+    <div id="validationArea">
+      <div id="checkingMsg">Checking assignment&hellip;</div>
+    </div>
+
+    <div class="modal-btns">
+      <button id="cancelBtn" onclick="closeModal()">Cancel</button>
+      <button id="confirmBtn" onclick="confirmSave()" disabled>Save Assignment</button>
+    </div>
+    <div id="modalResultBanner" style="display:none"></div>
+  </div>
+</div>
+
+<!-- Conflict scan modal -->
+<div id="conflictOverlay" style="display:none">
+  <div id="conflictModal">
+    <h2>&#9888; Room Conflict Scan</h2>
+    <div id="conflictResults"></div>
+    <button id="conflictCloseBtn" onclick="closeConflictModal()">Close</button>
+  </div>
+</div>
+
+<script>
+  var allPeople  = [];
+  var typeFilter = 'ALL';
+  var selectedCapid = null;
+
+  // ── Page load ──────────────────────────────────────────────────────────────
+  google.script.run
+    .withSuccessHandler(onDataLoaded)
+    .withFailureHandler(onLoadError)
+    .getAssignmentPageData();
+
+  function onDataLoaded(data) {
+    if (data.error && !data.people.length) {
+      document.getElementById('loadMsg').innerHTML =
+        '<span style="color:#c5221f"><strong>Error:</strong> ' + esc(data.error) + '</span>';
+      return;
+    }
+    allPeople = data.people || [];
+    document.getElementById('loadMsg').style.display   = 'none';
+    document.getElementById('filters').style.display   = 'flex';
+    document.getElementById('tableWrap').style.display = 'block';
+    updateTabCounts();
+    renderTable();
+  }
+
+  function onLoadError(err) {
+    document.getElementById('loadMsg').innerHTML =
+      '<span style="color:#c5221f"><strong>Failed to load:</strong> ' + esc(err.message) + '</span>';
+  }
+
+  // ── Filters ────────────────────────────────────────────────────────────────
+  function setTypeFilter(btn) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    typeFilter = btn.dataset.type;
+    renderTable();
+  }
+
+  function updateTabCounts() {
+    var counts = { ALL: allPeople.length, STUDENT_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
+    allPeople.forEach(function(p) { if (counts[p.attendeeType] !== undefined) counts[p.attendeeType]++; });
+    document.querySelectorAll('.tab-btn').forEach(function(b) {
+      var t = b.dataset.type;
+      b.textContent = ({ ALL: 'All', STUDENT_CADET: 'Students', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' }[t] || t)
+        + ' (' + (counts[t] || 0) + ')';
+    });
+  }
+
+  // ── Table ──────────────────────────────────────────────────────────────────
+  function renderTable() {
+    var q = document.getElementById('assignSearch').value.trim().toLowerCase();
+    var rows = allPeople.filter(function(p) {
+      if (typeFilter !== 'ALL' && p.attendeeType !== typeFilter) return false;
+      if (q) {
+        var full = (p.nameFirst + ' ' + p.nameLast).toLowerCase();
+        var rev  = (p.nameLast + ', ' + p.nameFirst).toLowerCase();
+        if (p.capid.indexOf(q) === -1 &&
+            p.nameLast.toLowerCase().indexOf(q) === -1 &&
+            p.nameFirst.toLowerCase().indexOf(q) === -1 &&
+            full.indexOf(q) === -1 && rev.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+
+    var tbody = document.getElementById('assignBody');
+    var empty = document.getElementById('emptyMsg');
+
+    if (!rows.length) {
+      tbody.innerHTML  = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    var typeLabel = { STUDENT_CADET: 'Student', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' };
+
+    tbody.innerHTML = rows.map(function(p) {
+      var sel = p.capid === selectedCapid ? ' class="selected"' : '';
+      return '<tr' + sel + ' data-capid="' + esc(p.capid) + '" onclick="selectPerson(\'' + p.capid + '\')">'
+        + '<td class="td-name">' + esc(p.nameLast) + ', ' + esc(p.nameFirst) + '</td>'
+        + '<td class="td-dim">' + esc(p.capid) + '</td>'
+        + '<td class="td-dim">' + esc(p.unit) + '</td>'
+        + '<td><span class="badge t-' + p.attendeeType + '">' + (typeLabel[p.attendeeType] || p.attendeeType) + '</span></td>'
+        + '<td class="td-assign">' + (p.flight   ? esc(p.flight)   : '<span class="unset">—</span>') + '</td>'
+        + '<td class="td-assign">' + (p.building ? esc(p.building) : '<span class="unset">—</span>') + '</td>'
+        + '<td class="td-assign">' + (p.room     ? esc(p.room)     : '<span class="unset">—</span>') + '</td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  // ── Person selection ───────────────────────────────────────────────────────
+  function selectPerson(capid) {
+    selectedCapid = capid;
+    var person = allPeople.find(function(p) { return p.capid === capid; });
+    if (!person) return;
+
+    document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+    var row = document.querySelector('tr[data-capid="' + capid + '"]');
+    if (row) row.classList.add('selected');
+
+    var typeLabel = { STUDENT_CADET: 'Student Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' };
+    document.getElementById('editName').textContent = person.nameFirst + ' ' + person.nameLast;
+    document.getElementById('editMeta').textContent =
+      'CAPID ' + person.capid + ' · Unit ' + person.unit + ' · ' + (typeLabel[person.attendeeType] || person.attendeeType);
+
+    document.getElementById('inputFlight').value   = person.flight;
+    document.getElementById('inputBuilding').value = person.building;
+    document.getElementById('inputRoom').value     = person.room;
+
+    document.getElementById('editPanel').style.display = 'block';
+  }
+
+  function closeEditPanel() {
+    document.getElementById('editPanel').style.display = 'none';
+    selectedCapid = null;
+    document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+  }
+
+  // ── Confirmation modal ─────────────────────────────────────────────────────
+  function openConfirmModal() {
+    var person = allPeople.find(function(p) { return p.capid === selectedCapid; });
+    if (!person) return;
+
+    var flight   = document.getElementById('inputFlight').value.trim();
+    var building = document.getElementById('inputBuilding').value.trim();
+    var room     = document.getElementById('inputRoom').value.trim();
+
+    // Populate person details — the "one glance" confirmation required before every save
+    document.getElementById('pdName').textContent   = person.nameFirst + ' ' + person.nameLast;
+    document.getElementById('pdCapid').textContent  = person.capid;
+    document.getElementById('pdUnit').textContent   = person.unit;
+    document.getElementById('pdGender').textContent = person.gender || '(not in RZ data)';
+
+    // Assignment summary
+    var parts = [];
+    if (flight)            parts.push('Flight: <strong>' + esc(flight) + '</strong>');
+    if (building && room)  parts.push('Room: <strong>' + esc(building) + ' / ' + esc(room) + '</strong>');
+    else if (building)     parts.push('Building: <strong>' + esc(building) + '</strong>');
+    else if (room)         parts.push('Room: <strong>' + esc(room) + '</strong> (no building)');
+    document.getElementById('assignmentSummary').innerHTML =
+      parts.length ? 'Saving: ' + parts.join(' &nbsp;·&nbsp; ') : '<em>No assignment values entered — will clear existing assignment.</em>';
+
+    // Reset modal state
+    document.getElementById('checkingMsg').style.display   = 'block';
+    document.getElementById('checkingMsg').textContent     = 'Checking assignment…';
+    document.getElementById('confirmBtn').disabled         = true;
+    document.getElementById('modalResultBanner').style.display = 'none';
+
+    // Clear any previous validation messages
+    var vArea = document.getElementById('validationArea');
+    vArea.innerHTML = '<div id="checkingMsg">Checking assignment…</div>';
+
+    document.getElementById('modalOverlay').style.display = 'flex';
+
+    // Run server-side validation (not nested inside another google.script.run handler)
+    google.script.run
+      .withSuccessHandler(onCheckDone)
+      .withFailureHandler(onCheckError)
+      .checkAssignment(person.capid, building, room);
+  }
+
+  function onCheckDone(result) {
+    var vArea = document.getElementById('validationArea');
+    vArea.innerHTML = '';
+
+    if (!result.success) {
+      vArea.innerHTML = '<div class="v-block"><strong>Error:</strong> ' + esc(result.error) + '</div>';
+      document.getElementById('confirmBtn').disabled = true;
+      return;
+    }
+
+    if (result.cadetSeniorBlock) {
+      vArea.innerHTML = '<div class="v-block"><strong>&#128683; Cannot save:</strong> ' +
+        esc(result.cadetSeniorBlockMsg) + '</div>';
+      document.getElementById('confirmBtn').disabled = true;
+      return;
+    }
+
+    var html = '';
+    if (result.occupancyWarning) {
+      html += '<div class="v-warn"><strong>&#9888; Occupancy:</strong> ' + esc(result.occupancyWarning) + '</div>';
+    }
+    if (result.genderWarning) {
+      html += '<div class="v-warn"><strong>&#9888; Gender/room config:</strong> ' + esc(result.genderWarning) + '</div>';
+    }
+    if (!html) {
+      html = '<div class="v-ok">&#10003; No issues found.</div>';
+    }
+    vArea.innerHTML = html;
+    document.getElementById('confirmBtn').disabled = false;
+  }
+
+  function onCheckError(err) {
+    document.getElementById('validationArea').innerHTML =
+      '<div class="v-block"><strong>Script error during check:</strong> ' + esc(err.message) + '</div>';
+    document.getElementById('confirmBtn').disabled = true;
+  }
+
+  function closeModal() {
+    document.getElementById('modalOverlay').style.display = 'none';
+  }
+
+  // ── Confirm save ───────────────────────────────────────────────────────────
+  function confirmSave() {
+    var workerName = document.getElementById('workerName').value.trim();
+    if (!workerName) {
+      document.getElementById('workerName').classList.add('missing');
+      document.getElementById('workerName').focus();
+      showModalBanner('Enter your worker name at the top of the page first.', 'error');
+      return;
+    }
+    document.getElementById('workerName').classList.remove('missing');
+
+    var btn = document.getElementById('confirmBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Saving…';
+    document.getElementById('cancelBtn').disabled = true;
+    document.getElementById('modalResultBanner').style.display = 'none';
+
+    var flight   = document.getElementById('inputFlight').value.trim();
+    var building = document.getElementById('inputBuilding').value.trim();
+    var room     = document.getElementById('inputRoom').value.trim();
+
+    google.script.run
+      .withSuccessHandler(onSaveDone)
+      .withFailureHandler(onSaveError)
+      .saveAssignment(selectedCapid, flight, building, room, workerName);
+  }
+
+  function onSaveDone(result) {
+    document.getElementById('cancelBtn').disabled  = false;
+    var btn = document.getElementById('confirmBtn');
+    btn.textContent = 'Save Assignment';
+
+    if (!result.success) {
+      btn.disabled = false;
+      showModalBanner(result.error, 'error');
+      return;
+    }
+
+    // Update local data so the table reflects the change immediately
+    var person = allPeople.find(function(p) { return p.capid === selectedCapid; });
+    if (person) {
+      person.flight   = document.getElementById('inputFlight').value.trim();
+      person.building = document.getElementById('inputBuilding').value.trim();
+      person.room     = document.getElementById('inputRoom').value.trim();
+    }
+    renderTable();
+
+    showModalBanner('&#10003; Saved at ' + result.timestamp, 'success');
+    btn.disabled = true; // Don't allow re-saving without re-opening the modal
+
+    // Auto-close modal after 1.5 s
+    setTimeout(function() {
+      closeModal();
+      btn.disabled    = false;
+      btn.textContent = 'Save Assignment';
+    }, 1500);
+  }
+
+  function onSaveError(err) {
+    document.getElementById('cancelBtn').disabled = false;
+    var btn = document.getElementById('confirmBtn');
+    btn.disabled    = false;
+    btn.textContent = 'Save Assignment';
+    showModalBanner('Script error: ' + esc(err.message), 'error');
+  }
+
+  function showModalBanner(msg, type) {
+    var el = document.getElementById('modalResultBanner');
+    el.className     = 'mb-' + type;
+    el.innerHTML     = msg;
+    el.style.display = 'block';
+  }
+
+  // ── Conflict scan ──────────────────────────────────────────────────────────
+  function openConflictScan() {
+    var btn = document.getElementById('scanBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Scanning…';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        btn.disabled    = false;
+        btn.textContent = '⚠ Scan Room Conflicts';
+        showConflictResults(result);
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled    = false;
+        btn.textContent = '⚠ Scan Room Conflicts';
+        document.getElementById('conflictResults').innerHTML =
+          '<div class="v-block">Error: ' + esc(err.message) + '</div>';
+        document.getElementById('conflictOverlay').style.display = 'flex';
+      })
+      .scanRoomConflicts();
+  }
+
+  function showConflictResults(result) {
+    var html = '';
+    if (result.error) {
+      html = '<div class="v-block">Error: ' + esc(result.error) + '</div>';
+    } else if (!result.conflicts || !result.conflicts.length) {
+      html = '<div class="v-ok" style="padding:8px 0">&#10003; No cadet/senior room conflicts found.</div>';
+    } else {
+      result.conflicts.forEach(function(c) {
+        html += '<div class="conflict-room">'
+          + '<strong>' + esc(c.building) + ' / Room ' + esc(c.room) + '</strong>'
+          + c.occupants.map(function(o) {
+              var t = { STUDENT_CADET: 'Student Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' }[o.type] || o.type;
+              return '<div class="conflict-occ">' + esc(o.name) + ' &mdash; ' + t + '</div>';
+            }).join('')
+          + '</div>';
+      });
+    }
+    document.getElementById('conflictResults').innerHTML = html;
+    document.getElementById('conflictOverlay').style.display = 'flex';
+  }
+
+  function closeConflictModal() {
+    document.getElementById('conflictOverlay').style.display = 'none';
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
