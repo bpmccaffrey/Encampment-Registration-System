@@ -1,0 +1,438 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026 — Visitor Check-In</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #212529;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; flex: 1; }
+    .worker-wrap { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .worker-wrap label { font-size: 13px; opacity: 0.85; }
+    #workerName {
+      padding: 4px 8px;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      font-size: 13px;
+      width: 155px;
+    }
+    #workerName.missing { border-color: #ff6b6b; }
+
+    /* ── Main ── */
+    main { max-width: 680px; margin: 0 auto; padding: 20px 16px 40px; }
+
+    #loadMsg { text-align: center; padding: 40px; color: #6c757d; font-size: 15px; }
+
+    /* ── Check-in card ── */
+    .card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 18px 20px;
+      margin-bottom: 20px;
+    }
+    .card h2 { margin: 0 0 14px; font-size: 15px; font-weight: bold; color: #003087; }
+
+    .checkin-row {
+      display: flex;
+      gap: 10px;
+      align-items: flex-end;
+    }
+    .checkin-row label { display: block; font-size: 11px; font-weight: bold; color: #6c757d; text-transform: uppercase; margin-bottom: 3px; }
+    #visitorName {
+      flex: 1;
+      padding: 9px 12px;
+      font-size: 15px;
+      border: 1px solid #ced4da;
+      border-radius: 5px;
+    }
+    #visitorName:focus { outline: none; border-color: #003087; }
+    #checkInBtn {
+      padding: 9px 22px;
+      background: #1a7f3c;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    #checkInBtn:disabled { background: #6c757d; cursor: default; }
+    #checkInBtn:hover:not(:disabled) { background: #155f2d; }
+
+    #checkInBanner {
+      margin-top: 12px;
+      padding: 12px 14px;
+      border-radius: 6px;
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    .bn-success { background: #d1e7dd; color: #0a3622; }
+    .bn-error   { background: #f8d7da; color: #58151c; }
+    .bn-warning { background: #fff3cd; color: #664d03; }
+    #vidDisplay {
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 2px;
+    }
+
+    /* ── Visitor lists ── */
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .section-header h2 { margin: 0; font-size: 15px; font-weight: bold; color: #212529; }
+    .count-badge {
+      background: #003087;
+      color: #fff;
+      border-radius: 12px;
+      padding: 1px 8px;
+      font-size: 12px;
+      font-weight: bold;
+    }
+    #refreshBtn {
+      margin-left: auto;
+      padding: 4px 12px;
+      background: #e9ecef;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    #refreshBtn:hover { background: #dee2e6; }
+
+    .visitor-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      border-bottom: 1px solid #f1f3f5;
+      gap: 12px;
+    }
+    .visitor-row:last-child { border-bottom: none; }
+    .v-id   { font-size: 13px; font-weight: bold; font-family: monospace; color: #003087; min-width: 60px; }
+    .v-name { font-weight: bold; flex: 1; }
+    .v-time { font-size: 12px; color: #6c757d; white-space: nowrap; }
+    .v-worker { font-size: 12px; color: #adb5bd; white-space: nowrap; }
+
+    .checkout-btn {
+      padding: 5px 14px;
+      background: #dc3545;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .checkout-btn:disabled { background: #6c757d; cursor: default; }
+    .checkout-btn:hover:not(:disabled) { background: #b02a37; }
+
+    .empty-msg { padding: 14px; color: #adb5bd; text-align: center; font-size: 13px; }
+
+    /* Departed rows are slightly muted */
+    .departed .v-name { color: #6c757d; font-weight: normal; }
+    .v-arrow { color: #adb5bd; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>MAWG Encampment 2026 &mdash; Visitor Check-In / Check-Out</h1>
+  <div class="worker-wrap">
+    <label for="workerName">Worker:</label>
+    <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
+  </div>
+</header>
+
+<main>
+  <div id="loadMsg">Loading&hellip;</div>
+
+  <div id="mainUI" style="display:none">
+
+    <!-- Check-in new visitor -->
+    <div class="card">
+      <h2>Check In New Visitor</h2>
+      <div class="checkin-row">
+        <div style="flex:1">
+          <label for="visitorName">Visitor name</label>
+          <input id="visitorName" type="text" placeholder="First and last name"
+            autocomplete="off" onkeydown="if(event.key==='Enter') doCheckIn()">
+        </div>
+        <button id="checkInBtn" onclick="doCheckIn()">CHECK IN</button>
+      </div>
+      <div id="checkInBanner" style="display:none"></div>
+    </div>
+
+    <!-- Currently on site -->
+    <div class="card">
+      <div class="section-header">
+        <h2>Currently On Site</h2>
+        <span class="count-badge" id="activeCount">0</span>
+        <button id="refreshBtn" onclick="refreshLists()">&#8635; Refresh</button>
+      </div>
+      <div id="activeList"></div>
+    </div>
+
+    <!-- Departed today -->
+    <div class="card">
+      <div class="section-header">
+        <h2>Departed Today</h2>
+        <span class="count-badge" id="departedCount" style="background:#6c757d">0</span>
+      </div>
+      <div id="departedList"></div>
+    </div>
+
+  </div>
+</main>
+
+<script>
+  var activeVisitors   = [];
+  var departedVisitors = [];
+
+  // ── Page load ──────────────────────────────────────────────────────────────
+  google.script.run
+    .withSuccessHandler(onDataLoaded)
+    .withFailureHandler(onLoadError)
+    .getVisitorPageData();
+
+  function onDataLoaded(data) {
+    if (data.error && !data.active.length && !data.departed.length) {
+      document.getElementById('loadMsg').innerHTML =
+        '<span style="color:#c5221f"><strong>Error:</strong> ' + esc(data.error) + '</span>';
+      return;
+    }
+    activeVisitors   = data.active   || [];
+    departedVisitors = data.departed || [];
+    document.getElementById('loadMsg').style.display  = 'none';
+    document.getElementById('mainUI').style.display   = 'block';
+    document.getElementById('visitorName').focus();
+    renderLists();
+  }
+
+  function onLoadError(err) {
+    document.getElementById('loadMsg').innerHTML =
+      '<span style="color:#c5221f"><strong>Failed to load:</strong> ' + esc(err.message) + '</span>';
+  }
+
+  // ── Render lists ───────────────────────────────────────────────────────────
+  function renderLists() {
+    document.getElementById('activeCount').textContent   = activeVisitors.length;
+    document.getElementById('departedCount').textContent = departedVisitors.length;
+
+    var activeEl = document.getElementById('activeList');
+    if (!activeVisitors.length) {
+      activeEl.innerHTML = '<div class="empty-msg">No visitors currently on site.</div>';
+    } else {
+      activeEl.innerHTML = activeVisitors.map(function(v) {
+        return '<div class="visitor-row" id="row-' + esc(v.visitorId) + '">'
+          + '<span class="v-id">' + esc(v.visitorId) + '</span>'
+          + '<span class="v-name">' + esc(v.name) + '</span>'
+          + '<span class="v-time">in ' + esc(v.checkInTimestamp) + '</span>'
+          + '<span class="v-worker">' + esc(v.checkInWorker) + '</span>'
+          + '<button class="checkout-btn" id="cobtn-' + esc(v.visitorId) + '"'
+          + ' onclick="doCheckOut(\'' + esc(v.visitorId) + '\')">Check Out</button>'
+          + '</div>';
+      }).join('');
+    }
+
+    var departedEl = document.getElementById('departedList');
+    if (!departedVisitors.length) {
+      departedEl.innerHTML = '<div class="empty-msg">None yet today.</div>';
+    } else {
+      departedEl.innerHTML = departedVisitors.map(function(v) {
+        return '<div class="visitor-row departed">'
+          + '<span class="v-id">' + esc(v.visitorId) + '</span>'
+          + '<span class="v-name">' + esc(v.name) + '</span>'
+          + '<span class="v-time">'
+          + esc(v.checkInTimestamp) + ' <span class="v-arrow">&rarr;</span> ' + esc(v.checkOutTimestamp)
+          + '</span>'
+          + '<span class="v-worker">' + esc(v.checkOutWorker) + '</span>'
+          + '</div>';
+      }).join('');
+    }
+  }
+
+  // ── Check in ───────────────────────────────────────────────────────────────
+  function doCheckIn() {
+    var workerName   = document.getElementById('workerName').value.trim();
+    var visitorName  = document.getElementById('visitorName').value.trim();
+
+    if (!workerName) {
+      document.getElementById('workerName').classList.add('missing');
+      document.getElementById('workerName').focus();
+      showCheckInBanner('Enter your worker name at the top of the page first.', 'error');
+      return;
+    }
+    document.getElementById('workerName').classList.remove('missing');
+
+    if (!visitorName) {
+      document.getElementById('visitorName').focus();
+      showCheckInBanner('Enter the visitor\'s name.', 'error');
+      return;
+    }
+
+    var btn = document.getElementById('checkInBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Recording…';
+    hideCheckInBanner();
+
+    google.script.run
+      .withSuccessHandler(onCheckInDone)
+      .withFailureHandler(onCheckInError)
+      .checkInVisitor(visitorName, workerName);
+  }
+
+  function onCheckInDone(result) {
+    var btn = document.getElementById('checkInBtn');
+    btn.disabled    = false;
+    btn.textContent = 'CHECK IN';
+
+    if (!result.success) {
+      showCheckInBanner(result.error, 'error');
+      return;
+    }
+
+    var name = document.getElementById('visitorName').value.trim();
+    document.getElementById('visitorName').value = '';
+
+    // Show the Visitor ID prominently for the worker to note
+    showCheckInBanner(
+      '<div id="vidDisplay">' + esc(result.visitorId) + '</div>'
+      + esc(name) + ' checked in at ' + result.timestamp.slice(11, 16),
+      'success'
+    );
+
+    // Add to local active list and re-render (avoids a full server reload)
+    activeVisitors.unshift({
+      visitorId:        result.visitorId,
+      name:             name,
+      checkInTimestamp: result.timestamp.slice(11, 16),
+      checkInWorker:    document.getElementById('workerName').value.trim()
+    });
+    renderLists();
+    document.getElementById('visitorName').focus();
+  }
+
+  function onCheckInError(err) {
+    var btn = document.getElementById('checkInBtn');
+    btn.disabled    = false;
+    btn.textContent = 'CHECK IN';
+    showCheckInBanner('Script error: ' + esc(err.message), 'error');
+  }
+
+  // ── Check out ──────────────────────────────────────────────────────────────
+  function doCheckOut(visitorId) {
+    var workerName = document.getElementById('workerName').value.trim();
+    if (!workerName) {
+      document.getElementById('workerName').classList.add('missing');
+      document.getElementById('workerName').focus();
+      return;
+    }
+    document.getElementById('workerName').classList.remove('missing');
+
+    var btn = document.getElementById('cobtn-' + visitorId);
+    if (btn) { btn.disabled = true; btn.textContent = 'Checking out…'; }
+
+    google.script.run
+      .withSuccessHandler(function(result) { onCheckOutDone(result, visitorId); })
+      .withFailureHandler(function(err)    { onCheckOutError(err, visitorId); })
+      .checkOutVisitor(visitorId, workerName);
+  }
+
+  function onCheckOutDone(result, visitorId) {
+    if (!result.success) {
+      var btn = document.getElementById('cobtn-' + visitorId);
+      if (btn) { btn.disabled = false; btn.textContent = 'Check Out'; }
+      alert('Error: ' + result.error); // brief alert — no full banner for checkout errors
+      return;
+    }
+
+    if (result.alreadyCheckedOut) {
+      var btn = document.getElementById('cobtn-' + visitorId);
+      if (btn) { btn.disabled = false; btn.textContent = 'Check Out'; }
+      alert('Already checked out at ' + result.checkOutTimestamp + '.');
+      return;
+    }
+
+    // Move from active to departed in local data, re-render
+    var idx = activeVisitors.findIndex(function(v) { return v.visitorId === visitorId; });
+    if (idx !== -1) {
+      var v = activeVisitors.splice(idx, 1)[0];
+      v.checkOutTimestamp = result.timestamp.slice(11, 16);
+      v.checkOutWorker    = document.getElementById('workerName').value.trim();
+      departedVisitors.unshift(v);
+    }
+    renderLists();
+  }
+
+  function onCheckOutError(err, visitorId) {
+    var btn = document.getElementById('cobtn-' + visitorId);
+    if (btn) { btn.disabled = false; btn.textContent = 'Check Out'; }
+    alert('Script error: ' + err.message);
+  }
+
+  // ── Manual refresh ─────────────────────────────────────────────────────────
+  function refreshLists() {
+    var btn = document.getElementById('refreshBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Loading…';
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        btn.disabled    = false;
+        btn.textContent = '↺ Refresh';
+        if (!data.error || data.active.length || data.departed.length) {
+          activeVisitors   = data.active   || [];
+          departedVisitors = data.departed || [];
+          renderLists();
+        }
+      })
+      .withFailureHandler(function() {
+        btn.disabled    = false;
+        btn.textContent = '↺ Refresh';
+      })
+      .getVisitorPageData();
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function showCheckInBanner(html, type) {
+    var el = document.getElementById('checkInBanner');
+    el.className     = 'checkInBanner bn-' + type;
+    el.innerHTML     = html;
+    el.style.display = 'block';
+  }
+  function hideCheckInBanner() {
+    document.getElementById('checkInBanner').style.display = 'none';
+  }
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
