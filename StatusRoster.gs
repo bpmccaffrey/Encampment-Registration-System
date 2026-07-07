@@ -1,0 +1,198 @@
+// All shared constants (REG_SHEET, CAPID_COL, STATUSLOG_SHEET) and helpers
+// (buildColMap_, getOrCreateSheet_, getRegistrantByCapid_) are declared in
+// SyncRZ.gs and CheckIn.gs and available in this shared scope.
+
+const VALID_STATUSES = ['Present', 'Pending', 'Away', 'O-Flight', 'Departed', 'Cancelled'];
+
+// ── Page-load data ────────────────────────────────────────────────────────────
+//
+// Returns every registrant (all three attendee types) with their current status
+// joined in from StatusLog, plus the live cadet:senior ratio. No Date objects.
+
+function getRosterPageData() {
+  try {
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var regSheet = ss.getSheetByName(REG_SHEET);
+    if (!regSheet) {
+      return { roster: [], ratio: null, error: 'Registrations sheet not found — run an RZ sync first.' };
+    }
+    var regData   = regSheet.getDataRange().getValues();
+    var regColMap = buildColMap_(regData[0]);
+
+    var statusMap = buildStatusMap_(ss);
+    var ratio     = computeRatio_(statusMap, regData, regColMap);
+
+    var roster = [];
+    for (var r = 1; r < regData.length; r++) {
+      var row          = regData[r];
+      var capid        = String(row[regColMap[CAPID_COL]]        || '').trim();
+      var attendeeType = String(row[regColMap['AttendeeType']]   || '').trim();
+      if (!capid || !attendeeType) continue;
+
+      var s = statusMap[capid] || { status: 'Pending', lastChange: '', lastChangedBy: '' };
+      roster.push({
+        capid:         capid,
+        nameLast:      String(row[regColMap['NameLast']]  || ''),
+        nameFirst:     String(row[regColMap['NameFirst']] || ''),
+        unit:          String(row[regColMap['Unit']]      || ''),
+        attendeeType:  attendeeType,
+        currentStatus: s.status,
+        lastChange:    s.lastChange,
+        lastChangedBy: s.lastChangedBy
+      });
+    }
+
+    return { roster: roster, ratio: ratio };
+
+  } catch (e) {
+    return { roster: [], ratio: null, error: e.message };
+  }
+}
+
+// ── Lightweight ratio refresh ─────────────────────────────────────────────────
+//
+// Called every 30 s client-side to keep the ratio current across stations
+// without reloading the full roster.
+
+function getRatioStats() {
+  try {
+    var ss        = SpreadsheetApp.getActiveSpreadsheet();
+    var statusMap = buildStatusMap_(ss);
+    var regSheet  = ss.getSheetByName(REG_SHEET);
+    if (!regSheet) return { cadetsPresent: 0, seniorsPresent: 0, ratio: null, ok: true };
+    var regData   = regSheet.getDataRange().getValues();
+    var regColMap = buildColMap_(regData[0]);
+    return computeRatio_(statusMap, regData, regColMap);
+  } catch (e) {
+    return { error: e.message };
+  }
+}
+
+// ── Status change ─────────────────────────────────────────────────────────────
+//
+// Acquires a script lock, reads current status inside the lock, skips if already
+// in the target state (idempotency for double-taps), otherwise appends a new
+// StatusLog row. Returns a plain object with no Date objects.
+
+function changeStatus(capid, newStatus, workerName) {
+  capid      = String(capid      || '').trim();
+  newStatus  = String(newStatus  || '').trim();
+  workerName = String(workerName || '').trim();
+
+  if (!capid || !workerName) {
+    return { success: false, error: 'CAPID and worker name are required.' };
+  }
+  if (VALID_STATUSES.indexOf(newStatus) === -1) {
+    return { success: false, error: 'Invalid status: ' + newStatus };
+  }
+
+  var ss  = SpreadsheetApp.getActiveSpreadsheet();
+  var reg = getRegistrantByCapid_(ss, capid);
+  if (!reg) {
+    return { success: false, error: 'CAPID ' + capid + ' not found in Registrations.' };
+  }
+
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(10000)) {
+    return { success: false, error: 'Server is busy — please try again in a moment.' };
+  }
+
+  try {
+    var slSheet = getOrCreateSheet_(ss, STATUSLOG_SHEET,
+      ['Timestamp', 'CAPID', 'AttendeeType', 'OldStatus', 'NewStatus', 'ChangedBy']);
+
+    var oldStatus = getCurrentStatus_(slSheet, capid);
+
+    // Don't write a duplicate row if submitted twice for the same transition.
+    if (oldStatus === newStatus) {
+      return { success: true, alreadyInState: true, status: newStatus };
+    }
+
+    var now = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+    slSheet.appendRow([now, capid, reg.attendeeType, oldStatus, newStatus, workerName]);
+
+    return {
+      success:       true,
+      alreadyInState: false,
+      oldStatus:     oldStatus,
+      newStatus:     newStatus,
+      timestamp:     now
+    };
+
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+// ── Private helpers ───────────────────────────────────────────────────────────
+
+// Scans StatusLog once and returns CAPID → { status, lastChange (HH:mm), lastChangedBy }.
+// StatusLog is append-only in chronological order, so scanning forward and
+// overwriting the map entry on each match gives the most-recent row for each CAPID.
+function buildStatusMap_(ss) {
+  var map     = {};
+  var slSheet = ss.getSheetByName(STATUSLOG_SHEET);
+  if (!slSheet || slSheet.getLastRow() <= 1) return map;
+
+  var data   = slSheet.getDataRange().getValues();
+  var colMap = buildColMap_(data[0]);
+
+  for (var r = 1; r < data.length; r++) {
+    var capid = String(data[r][colMap['CAPID']] || '').trim();
+    if (!capid) continue;
+    var ts = data[r][colMap['Timestamp']];
+    map[capid] = {
+      status:        String(data[r][colMap['NewStatus']]  || ''),
+      lastChange:    ts instanceof Date
+                       ? Utilities.formatDate(ts, Session.getScriptTimeZone(), 'HH:mm')
+                       : String(ts || '').slice(11, 16),
+      lastChangedBy: String(data[r][colMap['ChangedBy']] || '')
+    };
+  }
+  return map;
+}
+
+// Returns the current status for a CAPID by scanning StatusLog (called inside
+// the change lock so the read is consistent with the write).
+function getCurrentStatus_(sheet, capid) {
+  if (sheet.getLastRow() <= 1) return 'Pending';
+  var data   = sheet.getDataRange().getValues();
+  var colMap = buildColMap_(data[0]);
+  var current = 'Pending';
+  for (var r = 1; r < data.length; r++) {
+    if (String(data[r][colMap['CAPID']] || '').trim() === capid) {
+      current = String(data[r][colMap['NewStatus']] || '') || 'Pending';
+    }
+  }
+  return current;
+}
+
+// Computes the live cadet:senior ratio from the status map and Registrations data.
+// Only Present status counts on either side. Visitors are excluded (never in Registrations).
+function computeRatio_(statusMap, regData, regColMap) {
+  var cadetsPresent = 0, seniorsPresent = 0;
+
+  for (var r = 1; r < regData.length; r++) {
+    var capid = String(regData[r][regColMap[CAPID_COL]]      || '').trim();
+    var type  = String(regData[r][regColMap['AttendeeType']] || '').trim();
+    if (!capid || !type) continue;
+
+    var status = (statusMap[capid] && statusMap[capid].status) || 'Pending';
+    if (status !== 'Present') continue;
+
+    if (type === 'STUDENT_CADET' || type === 'CADET_CADRE') cadetsPresent++;
+    else if (type === 'SENIOR_MEMBER') seniorsPresent++;
+  }
+
+  var ratio, ok;
+  if (seniorsPresent === 0) {
+    ratio = null;
+    ok    = cadetsPresent === 0;
+  } else {
+    ratio = Math.round((cadetsPresent / seniorsPresent) * 10) / 10;
+    ok    = ratio <= 12;
+  }
+
+  return { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok };
+}

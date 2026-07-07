@@ -1,0 +1,640 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026 — Status Roster</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #212529;
+      /* Leave room for the fixed change-panel at the bottom */
+      padding-bottom: 200px;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; flex: 1; }
+    .worker-wrap { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+    .worker-wrap label { font-size: 13px; opacity: 0.85; }
+    #workerName {
+      padding: 4px 8px;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      font-size: 13px;
+      width: 155px;
+    }
+    #workerName.missing { border-color: #ff6b6b; }
+
+    /* ── Ratio bar (sticky below header) ── */
+    #ratioBar {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 15px;
+      font-weight: bold;
+      border-bottom: 2px solid rgba(0,0,0,0.1);
+    }
+    #ratioBar.ok  { background: #d1e7dd; color: #0a3622; }
+    #ratioBar.bad { background: #f8d7da; color: #58151c; }
+    #ratioBar.loading { background: #e9ecef; color: #495057; }
+    #ratioValue   { font-size: 18px; }
+    #ratioCounts  { font-size: 13px; font-weight: normal; opacity: 0.8; flex: 1; }
+    #ratioRefreshBtn {
+      padding: 4px 12px;
+      background: rgba(0,0,0,0.12);
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    /* ── Filters ── */
+    #filters {
+      background: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      border-bottom: 1px solid #dee2e6;
+    }
+    .type-tabs { display: flex; gap: 4px; }
+    .tab-btn {
+      padding: 5px 12px;
+      border: 1px solid #ced4da;
+      border-radius: 20px;
+      background: #fff;
+      font-size: 13px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .tab-btn.active { background: #003087; color: #fff; border-color: #003087; }
+    #statusFilter {
+      padding: 5px 8px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+    }
+    #rosterSearch {
+      padding: 5px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 13px;
+      width: 180px;
+    }
+    #rosterSearch:focus, #statusFilter:focus { outline: none; border-color: #003087; }
+    #refreshBtn {
+      margin-left: auto;
+      padding: 5px 14px;
+      background: #003087;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #refreshBtn:hover { background: #002060; }
+
+    /* ── Load / error messages ── */
+    #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
+
+    /* ── Roster table ── */
+    #tableWrap {
+      margin: 12px 18px 0;
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    table { width: 100%; border-collapse: collapse; }
+    thead th {
+      padding: 9px 12px;
+      text-align: left;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: #6c757d;
+      background: #f8f9fa;
+      border-bottom: 1px solid #dee2e6;
+      white-space: nowrap;
+    }
+    tbody tr {
+      border-bottom: 1px solid #f1f3f5;
+      cursor: pointer;
+      transition: background 0.1s;
+    }
+    tbody tr:last-child { border-bottom: none; }
+    tbody tr:hover { background: #eef2ff; }
+    tbody tr.selected { background: #dce8ff; }
+    td { padding: 9px 12px; vertical-align: middle; }
+    .td-name { font-weight: bold; }
+    .td-meta { color: #6c757d; font-size: 12px; }
+
+    /* Status badge */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .s-Present   { background: #d1e7dd; color: #0a3622; }
+    .s-Pending   { background: #e9ecef; color: #495057; }
+    .s-Away      { background: #fff3cd; color: #664d03; }
+    .s-O-Flight  { background: #cfe2ff; color: #084298; }
+    .s-Departed  { background: #dee2e6; color: #343a40; }
+    .s-Cancelled { background: #f8d7da; color: #58151c; }
+
+    /* Type badge */
+    .t-STUDENT_CADET  { background: #cfe2ff; color: #084298; }
+    .t-CADET_CADRE    { background: #e9d8fd; color: #4a1d96; }
+    .t-SENIOR_MEMBER  { background: #fff3cd; color: #664d03; }
+
+    #emptyMsg { padding: 20px; text-align: center; color: #6c757d; }
+
+    /* ── Fixed status-change panel ── */
+    #changePanel {
+      position: fixed;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: #fff;
+      border-top: 3px solid #003087;
+      padding: 14px 18px;
+      z-index: 20;
+      box-shadow: 0 -4px 16px rgba(0,0,0,0.12);
+    }
+    #panelSubject {
+      font-size: 15px;
+      font-weight: bold;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+    #panelSubject span { font-weight: normal; font-size: 13px; color: #6c757d; }
+    #panelClose {
+      margin-left: auto;
+      background: none;
+      border: none;
+      font-size: 20px;
+      cursor: pointer;
+      color: #6c757d;
+      line-height: 1;
+      padding: 0 4px;
+    }
+    #statusBtns {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 10px;
+    }
+    .status-btn {
+      padding: 8px 16px;
+      border: 2px solid transparent;
+      border-radius: 6px;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    .status-btn:disabled { opacity: 0.45; cursor: default; }
+    .status-btn.current  { opacity: 0.45; cursor: default; box-shadow: inset 0 0 0 2px currentColor; }
+    .status-btn.s-Present   { background: #d1e7dd; color: #0a3622; }
+    .status-btn.s-Pending   { background: #e9ecef; color: #495057; }
+    .status-btn.s-Away      { background: #fff3cd; color: #664d03; }
+    .status-btn.s-O-Flight  { background: #cfe2ff; color: #084298; }
+    .status-btn.s-Departed  { background: #dee2e6; color: #343a40; }
+    .status-btn.s-Cancelled { background: #f8d7da; color: #58151c; }
+    #panelConfirmBtn {
+      padding: 8px 22px;
+      background: #003087;
+      color: #fff;
+      border: none;
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+    #panelConfirmBtn:disabled { background: #6c757d; cursor: default; }
+    #panelBanner {
+      margin-top: 8px;
+      padding: 7px 12px;
+      border-radius: 4px;
+      font-size: 13px;
+    }
+    .pb-success { background: #d1e7dd; color: #0a3622; }
+    .pb-warning { background: #fff3cd; color: #664d03; }
+    .pb-error   { background: #f8d7da; color: #58151c; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>MAWG Encampment 2026 &mdash; Status Roster</h1>
+  <div class="worker-wrap">
+    <label for="workerName">Worker:</label>
+    <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
+  </div>
+</header>
+
+<!-- Ratio bar (sticky) -->
+<div id="ratioBar" class="loading">
+  <div id="ratioValue">Loading&hellip;</div>
+  <div id="ratioCounts"></div>
+  <button id="ratioRefreshBtn" onclick="refreshRatio()" title="Refresh ratio now">&#8635; Ratio</button>
+</div>
+
+<!-- Filters -->
+<div id="filters" style="display:none">
+  <div class="type-tabs">
+    <button class="tab-btn active" data-type="ALL" onclick="setTypeFilter(this)">All</button>
+    <button class="tab-btn" data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Students</button>
+    <button class="tab-btn" data-type="CADET_CADRE"   onclick="setTypeFilter(this)">Cadre</button>
+    <button class="tab-btn" data-type="SENIOR_MEMBER" onclick="setTypeFilter(this)">Seniors</button>
+  </div>
+  <select id="statusFilter" onchange="renderTable()">
+    <option value="">All statuses</option>
+    <option value="Present">Present</option>
+    <option value="Pending">Pending</option>
+    <option value="Away">Away</option>
+    <option value="O-Flight">O-Flight</option>
+    <option value="Departed">Departed</option>
+    <option value="Cancelled">Cancelled</option>
+  </select>
+  <input id="rosterSearch" type="text" placeholder="Name or CAPID&hellip;" autocomplete="off"
+    oninput="renderTable()">
+  <button id="refreshBtn" onclick="refreshRoster()">&#8635; Refresh Roster</button>
+</div>
+
+<div id="loadMsg">Loading roster&hellip;</div>
+
+<div id="tableWrap" style="display:none">
+  <table>
+    <thead>
+      <tr>
+        <th>Name</th>
+        <th>CAPID</th>
+        <th>Unit</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Changed</th>
+        <th>By</th>
+      </tr>
+    </thead>
+    <tbody id="rosterBody"></tbody>
+  </table>
+  <div id="emptyMsg" style="display:none">No matching attendees.</div>
+</div>
+
+<!-- Fixed status-change panel -->
+<div id="changePanel" style="display:none">
+  <div id="panelSubject">
+    <span id="panelName"></span>
+    <span id="panelMeta"></span>
+    <span>Current: <span id="panelCurrentBadge"></span></span>
+    <button id="panelClose" onclick="closePanel()" title="Close">&times;</button>
+  </div>
+  <div id="statusBtns"></div>
+  <div style="display:flex; align-items:center; gap:12px;">
+    <button id="panelConfirmBtn" onclick="confirmChange()" disabled>Confirm change</button>
+    <span id="panelHint" style="font-size:12px; color:#6c757d;">Select a status above</span>
+  </div>
+  <div id="panelBanner" style="display:none"></div>
+</div>
+
+<script>
+  var allRoster    = [];
+  var typeFilter   = 'ALL';
+  var selectedCapid = null;
+  var pendingStatus = null;
+  var ratioTimer   = null;
+
+  // ── Page load ──────────────────────────────────────────────────────────────
+  google.script.run
+    .withSuccessHandler(onRosterLoaded)
+    .withFailureHandler(onLoadError)
+    .getRosterPageData();
+
+  function onRosterLoaded(data) {
+    if (data.error && !data.roster.length) {
+      document.getElementById('loadMsg').innerHTML =
+        '<span style="color:#c5221f"><strong>Error:</strong> ' + esc(data.error) + '</span>';
+      return;
+    }
+    allRoster = data.roster || [];
+    document.getElementById('loadMsg').style.display   = 'none';
+    document.getElementById('filters').style.display   = 'flex';
+    document.getElementById('tableWrap').style.display = 'block';
+    updateTabCounts();
+    renderTable();
+    if (data.ratio) renderRatio(data.ratio);
+    // Refresh ratio every 30 s to stay in sync with other stations' changes.
+    ratioTimer = setInterval(refreshRatio, 30000);
+  }
+
+  function onLoadError(err) {
+    document.getElementById('loadMsg').innerHTML =
+      '<span style="color:#c5221f"><strong>Failed to load:</strong> ' + esc(err.message) + '</span>';
+  }
+
+  // ── Ratio ──────────────────────────────────────────────────────────────────
+  function renderRatio(r) {
+    var bar    = document.getElementById('ratioBar');
+    var valEl  = document.getElementById('ratioValue');
+    var cntEl  = document.getElementById('ratioCounts');
+
+    if (r.error) {
+      bar.className    = 'loading';
+      valEl.textContent = 'Ratio error';
+      cntEl.textContent = r.error;
+      return;
+    }
+
+    var ratioStr;
+    if (r.seniorsPresent === 0 && r.cadetsPresent === 0) {
+      ratioStr = 'No one Present yet';
+    } else if (r.seniorsPresent === 0) {
+      ratioStr = r.cadetsPresent + ' cadets, 0 seniors — NEEDS SENIORS';
+    } else {
+      ratioStr = r.ratio + ' : 1 — ' + (r.ok ? 'OK' : 'NEEDS SENIORS');
+    }
+
+    bar.className    = (r.ok ? 'ok' : 'bad');
+    valEl.textContent = ratioStr;
+    cntEl.textContent = r.cadetsPresent + ' cadets present · ' + r.seniorsPresent + ' seniors present';
+  }
+
+  function refreshRatio() {
+    google.script.run
+      .withSuccessHandler(renderRatio)
+      .withFailureHandler(function() {}) // silent on ratio refresh failure
+      .getRatioStats();
+  }
+
+  // ── Filters ────────────────────────────────────────────────────────────────
+  function setTypeFilter(btn) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    typeFilter = btn.dataset.type;
+    renderTable();
+  }
+
+  function getFilteredRoster() {
+    var statusVal = document.getElementById('statusFilter').value;
+    var q = document.getElementById('rosterSearch').value.trim().toLowerCase();
+    return allRoster.filter(function(p) {
+      if (typeFilter !== 'ALL' && p.attendeeType !== typeFilter) return false;
+      if (statusVal && p.currentStatus !== statusVal) return false;
+      if (q) {
+        var full = (p.nameFirst + ' ' + p.nameLast).toLowerCase();
+        var rev  = (p.nameLast + ', ' + p.nameFirst).toLowerCase();
+        if (p.capid.indexOf(q) === -1 &&
+            p.nameLast.toLowerCase().indexOf(q) === -1 &&
+            p.nameFirst.toLowerCase().indexOf(q) === -1 &&
+            full.indexOf(q) === -1 && rev.indexOf(q) === -1) return false;
+      }
+      return true;
+    });
+  }
+
+  function updateTabCounts() {
+    var counts = { ALL: allRoster.length, STUDENT_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
+    allRoster.forEach(function(p) { if (counts[p.attendeeType] !== undefined) counts[p.attendeeType]++; });
+    document.querySelectorAll('.tab-btn').forEach(function(b) {
+      var t = b.dataset.type;
+      b.textContent = ({ ALL: 'All', STUDENT_CADET: 'Students', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' }[t] || t)
+        + ' (' + (counts[t] || 0) + ')';
+    });
+  }
+
+  // ── Table rendering ────────────────────────────────────────────────────────
+  function renderTable() {
+    var rows   = getFilteredRoster();
+    var tbody  = document.getElementById('rosterBody');
+    var empty  = document.getElementById('emptyMsg');
+
+    if (!rows.length) {
+      tbody.innerHTML  = '';
+      empty.style.display = 'block';
+      return;
+    }
+    empty.style.display = 'none';
+
+    tbody.innerHTML = rows.map(function(p) {
+      var sel      = p.capid === selectedCapid ? ' class="selected"' : '';
+      var typeLbl  = { STUDENT_CADET: 'Student', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' }[p.attendeeType] || p.attendeeType;
+      return '<tr' + sel + ' data-capid="' + esc(p.capid) + '" onclick="selectPerson(\'' + p.capid + '\')">'
+        + '<td class="td-name">' + esc(p.nameLast) + ', ' + esc(p.nameFirst) + '</td>'
+        + '<td class="td-meta">' + esc(p.capid) + '</td>'
+        + '<td class="td-meta">' + esc(p.unit) + '</td>'
+        + '<td><span class="badge t-' + p.attendeeType + '">' + typeLbl + '</span></td>'
+        + '<td><span class="badge s-' + esc(p.currentStatus) + '">' + esc(p.currentStatus) + '</span></td>'
+        + '<td class="td-meta">' + esc(p.lastChange) + '</td>'
+        + '<td class="td-meta">' + esc(p.lastChangedBy) + '</td>'
+        + '</tr>';
+    }).join('');
+  }
+
+  // ── Person selection / change panel ───────────────────────────────────────
+  function selectPerson(capid) {
+    selectedCapid = capid;
+    pendingStatus = null;
+
+    // Update selected highlight in table
+    document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+    var row = document.querySelector('tr[data-capid="' + capid + '"]');
+    if (row) row.classList.add('selected');
+
+    var person = allRoster.find(function(p) { return p.capid === capid; });
+    if (!person) return;
+
+    document.getElementById('panelName').textContent = person.nameFirst + ' ' + person.nameLast;
+    document.getElementById('panelMeta').textContent =
+      'CAPID ' + person.capid + ' · Unit ' + person.unit;
+
+    var curBadge = document.getElementById('panelCurrentBadge');
+    curBadge.textContent = person.currentStatus;
+    curBadge.className   = 'badge s-' + person.currentStatus;
+
+    // Build status buttons — hide O-Flight for non-student types
+    var statuses = ['Present', 'Pending', 'Away', 'O-Flight', 'Departed', 'Cancelled'];
+    document.getElementById('statusBtns').innerHTML = statuses.map(function(s) {
+      if (s === 'O-Flight' && person.attendeeType !== 'STUDENT_CADET') return '';
+      var isCurrent = s === person.currentStatus;
+      return '<button class="status-btn s-' + s + (isCurrent ? ' current' : '') + '"'
+        + (isCurrent ? ' disabled title="Current status"' : ' onclick="selectStatus(\'' + s + '\')"')
+        + '>' + s + '</button>';
+    }).join('');
+
+    document.getElementById('panelConfirmBtn').disabled = true;
+    document.getElementById('panelHint').textContent = 'Select a status above';
+    hidePanelBanner();
+    document.getElementById('changePanel').style.display = 'block';
+    document.getElementById('changePanel').scrollIntoView({ behavior: 'smooth', block: 'end' });
+  }
+
+  function selectStatus(status) {
+    pendingStatus = status;
+    // Highlight chosen button
+    document.querySelectorAll('.status-btn').forEach(function(b) {
+      b.style.outline = b.textContent === status ? '3px solid #003087' : '';
+    });
+    document.getElementById('panelConfirmBtn').disabled = false;
+    document.getElementById('panelHint').textContent = 'Change to: ' + status;
+  }
+
+  function closePanel() {
+    document.getElementById('changePanel').style.display = 'none';
+    selectedCapid = null;
+    pendingStatus = null;
+    document.querySelectorAll('tbody tr').forEach(function(r) { r.classList.remove('selected'); });
+  }
+
+  // ── Confirm status change ─────────────────────────────────────────────────
+  function confirmChange() {
+    var workerName = document.getElementById('workerName').value.trim();
+    if (!workerName) {
+      document.getElementById('workerName').classList.add('missing');
+      document.getElementById('workerName').focus();
+      showPanelBanner('Enter your worker name at the top of the page first.', 'error');
+      return;
+    }
+    document.getElementById('workerName').classList.remove('missing');
+
+    if (!pendingStatus) {
+      showPanelBanner('Select a target status first.', 'error');
+      return;
+    }
+
+    var btn = document.getElementById('panelConfirmBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Saving…';
+    hidePanelBanner();
+
+    google.script.run
+      .withSuccessHandler(onChangeDone)
+      .withFailureHandler(onChangeError)
+      .changeStatus(selectedCapid, pendingStatus, workerName);
+  }
+
+  function onChangeDone(result) {
+    var btn = document.getElementById('panelConfirmBtn');
+    btn.textContent = 'Confirm change';
+
+    if (!result.success) {
+      btn.disabled = false;
+      showPanelBanner(result.error, 'error');
+      return;
+    }
+
+    if (result.alreadyInState) {
+      btn.disabled = false;
+      showPanelBanner('Already ' + result.status + ' — no change recorded.', 'warning');
+      return;
+    }
+
+    // Update local roster data so the table re-renders correctly
+    var person = allRoster.find(function(p) { return p.capid === selectedCapid; });
+    if (person) {
+      person.currentStatus  = result.newStatus;
+      person.lastChange     = result.timestamp.slice(11, 16);
+      person.lastChangedBy  = document.getElementById('workerName').value.trim();
+    }
+
+    renderTable();
+    updateTabCounts();
+
+    // Recompute ratio client-side from updated local roster
+    var cadets = 0, seniors = 0;
+    allRoster.forEach(function(p) {
+      if (p.currentStatus !== 'Present') return;
+      if (p.attendeeType === 'STUDENT_CADET' || p.attendeeType === 'CADET_CADRE') cadets++;
+      else if (p.attendeeType === 'SENIOR_MEMBER') seniors++;
+    });
+    var localRatio = seniors > 0 ? Math.round(cadets / seniors * 10) / 10 : null;
+    renderRatio({
+      cadetsPresent:  cadets,
+      seniorsPresent: seniors,
+      ratio:          localRatio,
+      ok:             seniors === 0 ? cadets === 0 : localRatio <= 12
+    });
+
+    showPanelBanner('✓ Changed to ' + result.newStatus + ' at ' + result.timestamp, 'success');
+
+    // Re-open the panel for this person with updated status so another change is easy
+    setTimeout(function() {
+      selectPerson(selectedCapid);
+      hidePanelBanner();
+    }, 1800);
+  }
+
+  function onChangeError(err) {
+    var btn = document.getElementById('panelConfirmBtn');
+    btn.disabled    = false;
+    btn.textContent = 'Confirm change';
+    showPanelBanner('Script error: ' + esc(err.message), 'error');
+  }
+
+  // ── Manual roster refresh ─────────────────────────────────────────────────
+  function refreshRoster() {
+    var btn = document.getElementById('refreshBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Loading…';
+    closePanel();
+
+    google.script.run
+      .withSuccessHandler(function(data) {
+        btn.disabled    = false;
+        btn.textContent = '↺ Refresh Roster';
+        if (data.error && !data.roster.length) return;
+        allRoster = data.roster || [];
+        updateTabCounts();
+        renderTable();
+        if (data.ratio) renderRatio(data.ratio);
+      })
+      .withFailureHandler(function() {
+        btn.disabled    = false;
+        btn.textContent = '↺ Refresh Roster';
+      })
+      .getRosterPageData();
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function showPanelBanner(msg, type) {
+    var el = document.getElementById('panelBanner');
+    el.className     = 'pb-' + type;
+    el.textContent   = msg;
+    el.style.display = 'block';
+  }
+  function hidePanelBanner() {
+    document.getElementById('panelBanner').style.display = 'none';
+  }
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
