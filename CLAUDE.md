@@ -70,7 +70,7 @@ Derived **directly and reliably from the RZ `SubEvents` column** — confirmed a
 
 ---
 
-## Workflows (Three Distinct Flows — Do Not Design as One)
+## Workflows (Four Distinct Flows — Do Not Design as One)
 
 ### 1. Student Cadet Check-In (high concurrency)
 - The only flow with real concurrency pressure: **5–7 simultaneous stations**, ~250 people over ~2 hours, clustered in bursts.
@@ -231,19 +231,30 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 
 ## Build Order
 
-1. RZ sync — multi-source-tolerant, header-name mapping, `Registrations` populated and verified against real data
-2. Student cadet check-in — `LockService` + idempotency + disabled-button-in-flight, the highest-stakes piece
-3. Status roster (all attendee types) — 6-state, append-only `StatusLog`, combined with check-in for the initial student-cadet `Present` transition, live ratio-compliance display
-4. Flight/room assignment screen — independent fields, gender-mismatch warning, name/CAPID/unit/gender confirmation display
-5. Visitor check-in/out — simplest, do last
-6. Forms/prerequisites gate — **blocked on customer decision**, implement once resolved
-7. Concurrency test pass — simulate 5–7 simultaneous stations against a realistic 250-row dummy roster before trusting this for the real event
+1. ✅ RZ sync — `SyncRZ.gs` + `SyncRZDialog.html`. Multi-source-tolerant, header-name mapping. First sync verified against real export.
+2. ✅ Student cadet check-in — `CheckIn.gs` + `CheckInPage.html`. `LockService` + idempotency + disabled-button-in-flight. Combined write to `DayOf_CheckIns` and `StatusLog` in one locked call.
+3. ✅ Status roster (all attendee types) — `StatusRoster.gs` + `StatusRosterPage.html`. 6-state, append-only `StatusLog`, live ratio-compliance display, 30-second ratio auto-refresh.
+4. ✅ Flight/room assignment screen — `Assignments.gs` + `AssignmentsPage.html`. Independent fields, cadet/senior hard block (re-validated inside lock), gender-mismatch and occupancy warnings, name/CAPID/unit/gender confirmation display, room conflict scan.
+5. ✅ Visitor check-in/out — `Visitors.gs` + `VisitorsPage.html`. Random V+5-digit ID generated inside lock, idempotent check-out.
+6. ⏸️ Forms/prerequisites gate — **blocked on customer decision**, implement once resolved.
+7. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
+
+### Web App URL Routing
+
+`doGet()` in `Code.gs` routes on the `?page=` query parameter:
+
+| URL | Page | File |
+|---|---|---|
+| `<url>` or `<url>?page=checkin` | Student cadet check-in | `CheckInPage.html` |
+| `<url>?page=roster` | Status roster + ratio | `StatusRosterPage.html` |
+| `<url>?page=assignments` | Flight/room assignments | `AssignmentsPage.html` |
+| `<url>?page=visitors` | Visitor check-in/out | `VisitorsPage.html` |
 
 ---
 
 ## Pre-Event Checklist
 
-- [ ] `Registrations` populated from real RZ export(s), spot-checked against source
+- [x] `Registrations` populated from real RZ export(s), spot-checked against source
 - [ ] Google Group created, all check-in workers added, dry-run OAuth consent completed by each
 - [ ] Protected ranges configured and tested against execute-as-user model with a real (non-owner) worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
