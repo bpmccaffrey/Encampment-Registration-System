@@ -17,6 +17,17 @@ A Google Apps Script Web App, backed entirely by a Google Sheet, for:
 
 ---
 
+## Initial Project Setup (one-time, already done)
+
+These steps were completed when the project was first wired up. Documented here so the sequence is clear if anything needs to be recreated.
+
+1. **Created the master Google Sheet** in the `mawg.cap.gov` Google Workspace domain.
+2. **Created the Apps Script project** bound to that Sheet (Extensions → Apps Script), then updated `.clasp.json` with the real `scriptId` from the project URL.
+3. **Enabled the Drive API** in the Apps Script editor (Services → Drive API v2). This is required for the xlsx→Google Sheets conversion in `SyncRZ.gs`. Note: the `appsscript.json` manifest does **not** list this service — it is managed directly in the Apps Script editor UI, not via the manifest file.
+4. **Verified the first RZ sync**: uploaded a real sanitized RZ export, confirmed rows landed in the `Registrations` tab with correct `AttendeeType` values and a `Sync Log` entry.
+
+---
+
 ## Operator Context
 
 - **Organization:** Massachusetts Wing, Civil Air Patrol
