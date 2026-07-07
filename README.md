@@ -6,6 +6,7 @@ A Google Apps Script web app backed by a Google Sheet for managing in-person reg
 
 | Screen | URL parameter | Purpose |
 |---|---|---|
+| Landing page | `?page=home` | How-to overview and links to all screens |
 | Student Check-In | *(default)* | Search by name/CAPID/unit → mark cadet checked in |
 | Status Roster | `?page=roster` | Track Present/Away/O-Flight/Departed/Cancelled for all attendees; live cadet:senior ratio |
 | Assignments | `?page=assignments` | Set flight, building, and room for each attendee |

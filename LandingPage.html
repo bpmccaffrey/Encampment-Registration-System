@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      background: #f0f2f5;
+      color: #212529;
+    }
+
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 22px 24px 18px;
+      text-align: center;
+    }
+    header h1 { margin: 0 0 4px; font-size: 22px; letter-spacing: 0.02em; }
+    header p  { margin: 0; font-size: 13px; opacity: 0.8; }
+
+    main {
+      max-width: 780px;
+      margin: 32px auto;
+      padding: 0 16px 48px;
+    }
+
+    /* ── Howto ── */
+    .howto {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 20px 24px;
+      margin-bottom: 28px;
+    }
+    .howto h2 {
+      margin: 0 0 12px;
+      font-size: 14px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6c757d;
+    }
+    .howto ol {
+      margin: 0;
+      padding-left: 20px;
+      line-height: 1.8;
+    }
+    .howto li { margin-bottom: 4px; }
+    .howto strong { color: #003087; }
+
+    /* ── Screen cards ── */
+    .cards {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(330px, 1fr));
+      gap: 16px;
+    }
+
+    .card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 20px 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      text-decoration: none;
+      color: inherit;
+      transition: box-shadow 0.15s, border-color 0.15s;
+    }
+    .card:hover {
+      border-color: #003087;
+      box-shadow: 0 2px 10px rgba(0,48,135,0.12);
+    }
+
+    .card-icon { font-size: 26px; line-height: 1; }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: bold;
+      color: #003087;
+      margin: 0;
+    }
+
+    .card-who {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.07em;
+      color: #6c757d;
+      font-weight: bold;
+    }
+
+    .card-desc {
+      font-size: 13px;
+      color: #495057;
+      line-height: 1.5;
+      flex: 1;
+    }
+
+    .card-link {
+      display: inline-block;
+      margin-top: 6px;
+      padding: 7px 16px;
+      background: #003087;
+      color: #fff;
+      border-radius: 5px;
+      font-size: 13px;
+      font-weight: bold;
+      text-decoration: none;
+      align-self: flex-start;
+    }
+    .card-link:hover { background: #002266; }
+
+    /* sync card has a different color — it's not a page link */
+    .card-sync .card-link {
+      background: #495057;
+    }
+    .card-sync .card-link:hover { background: #343a40; }
+
+    footer {
+      text-align: center;
+      font-size: 12px;
+      color: #adb5bd;
+      margin-top: 36px;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>MAWG Encampment 2026</h1>
+  <p>Massachusetts Wing, Civil Air Patrol &mdash; Registration &amp; Check-In System</p>
+</header>
+
+<main>
+
+  <!-- How to use -->
+  <div class="howto">
+    <h2>How to use this system</h2>
+    <ol>
+      <li><strong>Before the event:</strong> Use <em>Encampment &rarr; Sync RZ Export&hellip;</em> in the spreadsheet menu to import the Registration Zone export into the master roster. Re-sync whenever RZ data changes.</li>
+      <li><strong>Day of — arrival:</strong> Staff cadets at <strong>Check-In</strong> stations search for each student cadet by name, CAPID, or unit and tap <em>Check In</em>. This records arrival and sets their status to Present automatically.</li>
+      <li><strong>Ratio monitoring:</strong> One or two staff keep the <strong>Status Roster</strong> open and update status as people leave the formation area, go on O-Flights, depart early, or return. The live cadet:senior ratio is always visible at the top.</li>
+      <li><strong>Visitors:</strong> Any walk-in visitor (no CAPID) is handled on the <strong>Visitor</strong> screen &mdash; check them in to get a Visitor ID, check them out when they leave.</li>
+      <li><strong>Assignments:</strong> Staff set flight, building, and room assignments on the <strong>Assignments</strong> screen before or during the event. Changes take effect immediately.</li>
+    </ol>
+  </div>
+
+  <!-- Screen cards -->
+  <div class="cards">
+
+    <div class="card">
+      <div class="card-icon">&#10003;</div>
+      <div class="card-who">Check-In Stations &mdash; Student Cadets Only</div>
+      <p class="card-title">Student Cadet Check-In</p>
+      <p class="card-desc">Search by name, CAPID, or unit. Tap <em>Check In</em> to mark arrival and automatically set status to Present. Shows flight and room assignment at a glance.</p>
+      <a class="card-link" href="?page=checkin">Open Check-In &rarr;</a>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">&#128203;</div>
+      <div class="card-who">Senior Staff &mdash; All Attendee Types</div>
+      <p class="card-title">Status Roster</p>
+      <p class="card-desc">Track Present, Away, O-Flight, Departed, and Cancelled for every attendee. Live cadet:senior ratio at the top; auto-refreshes every 30 seconds. Use this to stay in ratio compliance throughout the event.</p>
+      <a class="card-link" href="?page=roster">Open Roster &rarr;</a>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">&#127968;</div>
+      <div class="card-who">Cadre &amp; Senior Staff</div>
+      <p class="card-title">Flight &amp; Room Assignments</p>
+      <p class="card-desc">Set and edit flight, building, and room for any attendee. Warns on gender/room mismatches and room overcrowding. Blocks any assignment that would put a senior member and a cadet in the same room.</p>
+      <a class="card-link" href="?page=assignments">Open Assignments &rarr;</a>
+    </div>
+
+    <div class="card">
+      <div class="card-icon">&#128100;</div>
+      <div class="card-who">Any Check-In Worker &mdash; Walk-In Visitors</div>
+      <p class="card-title">Visitor Check-In / Check-Out</p>
+      <p class="card-desc">For visitors with no CAPID (parents, observers, inspectors). Assigns a unique Visitor ID on check-in. Check them out when they leave. Keeps a running log of who is currently on site.</p>
+      <a class="card-link" href="?page=visitors">Open Visitor Screen &rarr;</a>
+    </div>
+
+    <div class="card card-sync">
+      <div class="card-icon">&#8635;</div>
+      <div class="card-who">Registrar / Admin &mdash; Pre-Event</div>
+      <p class="card-title">Sync RZ Export</p>
+      <p class="card-desc">Import or re-import a Registration Zone <code>.xlsx</code> export into the master roster. Run from the spreadsheet menu: <strong>Encampment &rarr; Sync RZ Export&hellip;</strong> New CAPIDs are added; existing records are updated in place.</p>
+      <a class="card-link" id="ssLink" href="#" target="_blank">Open Spreadsheet &rarr;</a>
+    </div>
+
+  </div>
+
+  <footer>MAWG CAP Encampment 2026 &mdash; Internal staff tool</footer>
+
+</main>
+
+<script>
+  google.script.run
+    .withSuccessHandler(function(url) {
+      if (url) document.getElementById('ssLink').href = url;
+    })
+    .getSpreadsheetUrl();
+</script>
+
+</body>
+</html>

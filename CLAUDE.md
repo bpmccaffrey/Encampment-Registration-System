@@ -249,6 +249,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 | `<url>?page=roster` | Status roster + ratio | `StatusRosterPage.html` |
 | `<url>?page=assignments` | Flight/room assignments | `AssignmentsPage.html` |
 | `<url>?page=visitors` | Visitor check-in/out | `VisitorsPage.html` |
+| `<url>?page=home` | Landing page + how-to | `LandingPage.html` |
 
 ---
 
