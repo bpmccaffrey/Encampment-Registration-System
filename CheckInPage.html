@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026 — Check-In</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 15px;
+      background: #f0f2f5;
+      color: #212529;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 12px 20px;
+      display: flex;
+      align-items: center;
+      gap: 20px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 17px; flex: 1; letter-spacing: 0.2px; }
+    .worker-wrap { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+    .worker-wrap label { font-size: 13px; opacity: 0.85; }
+    #workerName {
+      padding: 5px 9px;
+      border: 2px solid transparent;
+      border-radius: 4px;
+      font-size: 14px;
+      width: 170px;
+    }
+    #workerName.missing { border-color: #ff6b6b; }
+
+    /* ── Main ── */
+    main {
+      max-width: 760px;
+      margin: 20px auto;
+      padding: 0 16px 40px;
+    }
+
+    /* ── Status messages ── */
+    #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 16px; }
+
+    /* ── Search ── */
+    #searchBox {
+      width: 100%;
+      padding: 12px 14px;
+      font-size: 17px;
+      border: 2px solid #ced4da;
+      border-radius: 6px;
+      outline: none;
+      background: #fff;
+      margin-bottom: 4px;
+    }
+    #searchBox:focus { border-color: #003087; }
+    #searchHint { font-size: 12px; color: #868e96; margin-bottom: 10px; }
+
+    /* ── Results list ── */
+    #resultsList {
+      border: 1px solid #dee2e6;
+      border-radius: 6px;
+      background: #fff;
+      overflow: hidden;
+    }
+    .result-row {
+      display: flex;
+      align-items: center;
+      padding: 10px 14px;
+      cursor: pointer;
+      border-bottom: 1px solid #f1f3f5;
+      gap: 12px;
+      outline: none;
+    }
+    .result-row:last-child { border-bottom: none; }
+    .result-row:hover, .result-row:focus { background: #eef2ff; }
+    .result-row.selected { background: #dce8ff; }
+    .r-name { font-weight: bold; min-width: 190px; }
+    .r-meta { color: #6c757d; font-size: 13px; flex: 1; }
+    .r-status { font-size: 13px; white-space: nowrap; }
+    .r-in  { color: #1a7f3c; font-weight: bold; }
+    .r-out { color: #adb5bd; }
+    #noResults { padding: 16px 14px; color: #6c757d; }
+
+    /* ── Selected cadet panel ── */
+    #selectedPanel {
+      margin-top: 18px;
+      background: #fff;
+      border: 2px solid #003087;
+      border-radius: 8px;
+      padding: 20px;
+    }
+    #selectedPanel h2 { margin: 0 0 14px; font-size: 22px; color: #003087; }
+
+    .field-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+      gap: 10px 20px;
+      margin-bottom: 16px;
+    }
+    .f-label { font-size: 11px; font-weight: bold; color: #868e96; text-transform: uppercase; margin-bottom: 2px; }
+    .f-value { font-size: 15px; }
+    .f-value.none { color: #adb5bd; font-style: italic; }
+
+    label[for="notesField"] { display: block; font-size: 13px; font-weight: bold; color: #495057; margin-bottom: 4px; }
+    #notesField {
+      width: 100%;
+      padding: 8px 10px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 14px;
+      font-family: inherit;
+      resize: vertical;
+      height: 54px;
+      margin-bottom: 16px;
+    }
+    #notesField:focus { outline: none; border-color: #003087; }
+
+    /* ── Check-in button ── */
+    #checkInBtn {
+      display: block;
+      width: 100%;
+      padding: 15px;
+      background: #1a7f3c;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      font-size: 19px;
+      font-weight: bold;
+      letter-spacing: 0.5px;
+      cursor: pointer;
+      transition: background 0.15s;
+    }
+    #checkInBtn:hover:not(:disabled) { background: #155f2d; }
+    #checkInBtn:disabled { background: #6c757d; cursor: default; }
+
+    /* ── Result banners ── */
+    #banner {
+      margin-top: 14px;
+      padding: 12px 16px;
+      border-radius: 6px;
+      font-size: 15px;
+      line-height: 1.5;
+    }
+    .bn-success { background: #d1e7dd; color: #0a3622; }
+    .bn-warning { background: #fff3cd; color: #664d03; }
+    .bn-error   { background: #f8d7da; color: #58151c; }
+
+    #nextBtn {
+      display: none;
+      margin-top: 12px;
+      padding: 9px 20px;
+      background: #003087;
+      color: #fff;
+      border: none;
+      border-radius: 4px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    #nextBtn:hover { background: #002060; }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>MAWG Encampment 2026 &mdash; Student Cadet Check-In</h1>
+  <div class="worker-wrap">
+    <label for="workerName">Worker:</label>
+    <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
+  </div>
+</header>
+
+<main>
+  <div id="loadMsg">Loading roster&hellip;</div>
+
+  <div id="mainUI" style="display:none">
+    <input id="searchBox" type="text" placeholder="Search by name, CAPID, or unit&hellip;"
+      autocomplete="off" oninput="onSearchInput()" onkeydown="onSearchKey(event)">
+    <div id="searchHint">Type at least 2 characters &mdash; results filter as you type.</div>
+
+    <div id="resultsList"></div>
+
+    <div id="selectedPanel" style="display:none">
+      <h2 id="selName"></h2>
+      <div class="field-grid">
+        <div><div class="f-label">CAPID</div><div class="f-value" id="fCapid"></div></div>
+        <div><div class="f-label">Unit</div><div class="f-value" id="fUnit"></div></div>
+        <div><div class="f-label">Reg. Status</div><div class="f-value" id="fRegStatus"></div></div>
+        <div><div class="f-label">Flight</div><div class="f-value" id="fFlight"></div></div>
+        <div><div class="f-label">Building</div><div class="f-value" id="fBuilding"></div></div>
+        <div><div class="f-label">Room</div><div class="f-value" id="fRoom"></div></div>
+      </div>
+      <label for="notesField">Notes <span style="font-weight:normal;color:#868e96">(optional)</span></label>
+      <textarea id="notesField" placeholder="e.g. separate flight, medical note&#10;Leave blank if none."></textarea>
+      <button id="checkInBtn" onclick="doCheckIn()">CHECK IN</button>
+      <div id="banner" style="display:none"></div>
+      <button id="nextBtn" onclick="resetForNext()">Next cadet &rarr;</button>
+    </div>
+  </div>
+</main>
+
+<script>
+  var allCadets       = [];
+  var checkedInCAPIDs = {};
+  var selectedCadet   = null;
+  var searchTimer     = null;
+  var autoResetTimer  = null;
+
+  // ── Page load ──────────────────────────────────────────────────────────────
+  // No nested google.script.run — the success handler renders UI only, no further calls.
+  google.script.run
+    .withSuccessHandler(onDataLoaded)
+    .withFailureHandler(onLoadError)
+    .getCheckInPageData();
+
+  function onDataLoaded(data) {
+    if (data.error && !data.cadets.length) {
+      document.getElementById('loadMsg').innerHTML =
+        '<span style="color:#c5221f"><strong>Error:</strong> ' + esc(data.error) + '</span>';
+      return;
+    }
+    allCadets       = data.cadets || [];
+    checkedInCAPIDs = data.checkedInCAPIDs || {};
+    document.getElementById('loadMsg').style.display = 'none';
+    document.getElementById('mainUI').style.display  = 'block';
+    document.getElementById('searchBox').focus();
+  }
+
+  function onLoadError(err) {
+    document.getElementById('loadMsg').innerHTML =
+      '<span style="color:#c5221f"><strong>Failed to load roster:</strong> ' + esc(err.message) + '</span>';
+  }
+
+  // ── Search ─────────────────────────────────────────────────────────────────
+  function onSearchInput() {
+    clearTimeout(searchTimer);
+    searchTimer = setTimeout(doSearch, 180);
+  }
+
+  function onSearchKey(e) {
+    if (e.key === 'ArrowDown') {
+      var first = document.querySelector('.result-row');
+      if (first) { first.focus(); e.preventDefault(); }
+    }
+  }
+
+  function doSearch() {
+    var q = document.getElementById('searchBox').value.trim().toLowerCase();
+    if (q.length < 2) {
+      document.getElementById('resultsList').innerHTML = '';
+      return;
+    }
+    var hits = allCadets.filter(function(c) {
+      var full = (c.nameFirst + ' ' + c.nameLast).toLowerCase();
+      var rev  = (c.nameLast + ' ' + c.nameFirst).toLowerCase();
+      var csv  = (c.nameLast + ', ' + c.nameFirst).toLowerCase();
+      return c.capid.indexOf(q) !== -1 ||
+             c.nameLast.toLowerCase().indexOf(q)  !== -1 ||
+             c.nameFirst.toLowerCase().indexOf(q) !== -1 ||
+             full.indexOf(q) !== -1 || rev.indexOf(q) !== -1 || csv.indexOf(q) !== -1 ||
+             c.unit.toLowerCase().indexOf(q) !== -1;
+    }).slice(0, 25);
+    renderResults(hits);
+  }
+
+  function renderResults(cadets) {
+    var list = document.getElementById('resultsList');
+    if (!cadets.length) {
+      list.innerHTML = '<div id="noResults">No matching cadets found.</div>';
+      return;
+    }
+    list.innerHTML = cadets.map(function(c) {
+      var isIn = c.capid in checkedInCAPIDs;
+      var sel  = selectedCadet && selectedCadet.capid === c.capid ? ' selected' : '';
+      return '<div class="result-row' + sel + '" tabindex="0" data-capid="' + esc(c.capid) + '" '
+        + 'onclick="selectCadet(\'' + c.capid + '\')" onkeydown="onResultKey(event,\'' + c.capid + '\')">'
+        + '<span class="r-name">' + esc(c.nameLast) + ', ' + esc(c.nameFirst) + '</span>'
+        + '<span class="r-meta">CAPID&nbsp;' + esc(c.capid) + ' &middot; Unit&nbsp;' + esc(c.unit) + '</span>'
+        + '<span class="r-status ' + (isIn ? 'r-in' : 'r-out') + '">'
+        + (isIn ? '&#10003;&nbsp;' + esc(checkedInCAPIDs[c.capid]) : '&mdash;') + '</span>'
+        + '</div>';
+    }).join('');
+  }
+
+  function onResultKey(e, capid) {
+    if (e.key === 'Enter' || e.key === ' ') { selectCadet(capid); e.preventDefault(); return; }
+    if (e.key === 'ArrowDown') {
+      var next = e.target.nextElementSibling;
+      if (next) next.focus();
+      e.preventDefault();
+    }
+    if (e.key === 'ArrowUp') {
+      var prev = e.target.previousElementSibling;
+      if (prev) prev.focus(); else document.getElementById('searchBox').focus();
+      e.preventDefault();
+    }
+  }
+
+  // ── Cadet selection ────────────────────────────────────────────────────────
+  function selectCadet(capid) {
+    selectedCadet = allCadets.find(function(c) { return c.capid === capid; });
+    if (!selectedCadet) return;
+
+    // Highlight the row
+    document.querySelectorAll('.result-row').forEach(function(el) { el.classList.remove('selected'); });
+    var row = document.querySelector('[data-capid="' + capid + '"]');
+    if (row) row.classList.add('selected');
+
+    renderSelectedPanel();
+  }
+
+  function renderSelectedPanel() {
+    var c    = selectedCadet;
+    var isIn = c.capid in checkedInCAPIDs;
+
+    document.getElementById('selName').textContent = c.nameFirst + ' ' + c.nameLast;
+    setField('fCapid',     c.capid,              false);
+    setField('fUnit',      c.unit,               false);
+    setField('fRegStatus', c.registrationStatus, false);
+    setField('fFlight',    c.flight,             true);
+    setField('fBuilding',  c.building,           true);
+    setField('fRoom',      c.room,               true);
+
+    document.getElementById('notesField').value = '';
+    hideBanner();
+    document.getElementById('nextBtn').style.display = 'none';
+    clearTimeout(autoResetTimer);
+
+    var btn = document.getElementById('checkInBtn');
+    if (isIn) {
+      btn.disabled    = true;
+      btn.textContent = '✓ CHECKED IN AT ' + checkedInCAPIDs[c.capid];
+    } else {
+      btn.disabled    = false;
+      btn.textContent = 'CHECK IN';
+    }
+
+    document.getElementById('selectedPanel').style.display = 'block';
+  }
+
+  function setField(id, value, optional) {
+    var el = document.getElementById(id);
+    if (!value) {
+      el.textContent = optional ? 'Not assigned' : '—';
+      el.className = 'f-value' + (optional ? ' none' : '');
+    } else {
+      el.textContent = value;
+      el.className = 'f-value';
+    }
+  }
+
+  // ── Check-in ───────────────────────────────────────────────────────────────
+  function doCheckIn() {
+    var workerName = document.getElementById('workerName').value.trim();
+    if (!workerName) {
+      document.getElementById('workerName').classList.add('missing');
+      document.getElementById('workerName').focus();
+      showBanner('Enter your worker name in the top-right field before checking in.', 'error');
+      return;
+    }
+    document.getElementById('workerName').classList.remove('missing');
+
+    var btn   = document.getElementById('checkInBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Recording…';
+    hideBanner();
+
+    var notes = document.getElementById('notesField').value.trim();
+
+    // Button stays disabled until onCheckInDone or onCheckInError re-enables it.
+    // Never nest another google.script.run call inside these handlers.
+    google.script.run
+      .withSuccessHandler(onCheckInDone)
+      .withFailureHandler(onCheckInError)
+      .checkInCadet(selectedCadet.capid, workerName, notes);
+  }
+
+  function onCheckInDone(result) {
+    var btn = document.getElementById('checkInBtn');
+
+    if (!result.success) {
+      btn.disabled    = false;
+      btn.textContent = 'CHECK IN';
+      showBanner(result.error, 'error');
+      return;
+    }
+
+    // Extract HH:mm for the results list display
+    var shortTs = result.timestamp.length >= 16
+      ? result.timestamp.slice(11, 16) : result.timestamp;
+
+    if (result.alreadyCheckedIn) {
+      btn.disabled    = true;
+      btn.textContent = '✓ ALREADY RECORDED';
+      checkedInCAPIDs[selectedCadet.capid] = shortTs;
+      doSearch(); // refresh results list to show check-in marker
+      showBanner('Already checked in at ' + result.timestamp + '. No duplicate recorded.', 'warning');
+      document.getElementById('nextBtn').style.display = 'inline-block';
+    } else {
+      btn.disabled    = true;
+      btn.textContent = '✓ CHECKED IN';
+      checkedInCAPIDs[selectedCadet.capid] = shortTs;
+      doSearch(); // refresh results list to show check-in marker
+      showBanner('✓ Checked in at ' + result.timestamp, 'success');
+      document.getElementById('nextBtn').style.display = 'inline-block';
+      // Auto-reset after 6 s so the station is ready for the next cadet.
+      // Worker can also click "Next cadet" immediately.
+      autoResetTimer = setTimeout(resetForNext, 6000);
+    }
+  }
+
+  function onCheckInError(err) {
+    var btn = document.getElementById('checkInBtn');
+    btn.disabled    = false;
+    btn.textContent = 'CHECK IN';
+    showBanner('Script error: ' + esc(err.message), 'error');
+  }
+
+  // ── Reset ──────────────────────────────────────────────────────────────────
+  function resetForNext() {
+    clearTimeout(autoResetTimer);
+    selectedCadet = null;
+    document.getElementById('searchBox').value          = '';
+    document.getElementById('resultsList').innerHTML    = '';
+    document.getElementById('selectedPanel').style.display = 'none';
+    hideBanner();
+    document.getElementById('searchBox').focus();
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function showBanner(msg, type) {
+    var el = document.getElementById('banner');
+    el.className     = type === 'success' ? 'bn-success' : type === 'warning' ? 'bn-warning' : 'bn-error';
+    el.textContent   = msg;
+    el.style.display = 'block';
+  }
+  function hideBanner() { document.getElementById('banner').style.display = 'none'; }
+
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>
