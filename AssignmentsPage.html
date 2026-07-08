@@ -583,9 +583,12 @@
     document.getElementById('assignmentSummary').innerHTML =
       parts.length ? 'Saving: ' + parts.join(' &nbsp;·&nbsp; ') : '<em>No assignment values entered — will clear existing assignment.</em>';
 
-    // Reset modal state
-    document.getElementById('checkingMsg').style.display   = 'block';
-    document.getElementById('checkingMsg').textContent     = 'Checking assignment…';
+    // Reset modal state. Don't reference #checkingMsg here — after the first
+    // check/save cycle, onCheckDone() replaces validationArea's entire contents,
+    // so that element no longer exists in the DOM. Recreate it fresh below instead
+    // of assuming it's still there (this was the bug: referencing the stale/gone
+    // element threw, silently aborting the rest of this function on every
+    // subsequent attendee until the page was reloaded).
     document.getElementById('confirmBtn').disabled         = true;
     document.getElementById('modalResultBanner').style.display = 'none';
 
