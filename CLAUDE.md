@@ -59,10 +59,12 @@ Derived **directly and reliably from the RZ `SubEvents` column** — confirmed a
 | `SubEvents` value in RZ export | Attendee Type |
 |---|---|
 | `Basic Student` | Student Cadet |
-| `Advanced Encampment - ES Focus` | Student Cadet |
-| `Advanced Encampment - STEM Focus` | Student Cadet |
+| `Advanced Encampment - ES Focus` | ES Cadet |
+| `Advanced Encampment - STEM Focus` | STEM Cadet |
 | `Cadet Cadre Only` | Cadet Cadre |
 | `Senior Members Only` | Senior Member |
+
+Five attendee types total — five separate `SubEvents` values now map to five distinct `AttendeeType` values (`STUDENT_CADET`, `ES_CADET`, `STEM_CADET`, `CADET_CADRE`, `SENIOR_MEMBER`), so each can be totaled separately (they're separate registration events). **Student Cadet, ES Cadet, and STEM Cadet behave identically everywhere except the label/total** — same check-in eligibility (Workflow #1), same O-Flight eligibility, and all three count identically as "cadet" for ratio compliance and the cadet/senior room-separation rule (see below). `STUDENT_CADET_TYPES` and `CADET_TYPES` in `SyncRZ.gs` are the shared lists used everywhere this grouping matters — update those lists, not scattered per-file checks, if this ever changes.
 
 - `MbrType` (CADET/SENIOR) agrees perfectly with this split and can be used as a sanity check, but **`SubEvents` is authoritative**.
 - `StaffMember` (Yes/No) is a **separate flag**, not a type discriminator — some student-cadet rows have `StaffMember = Yes`. Don't use it to classify type.
@@ -73,6 +75,7 @@ Derived **directly and reliably from the RZ `SubEvents` column** — confirmed a
 ## Workflows (Four Distinct Flows — Do Not Design as One)
 
 ### 1. Student Cadet Check-In (high concurrency)
+- Covers all three student-cadet subtypes identically — Student Cadet, ES Cadet, and STEM Cadet all check in through this same screen/flow (`STUDENT_CADET_TYPES` in `SyncRZ.gs`); only the recorded `AttendeeType` label differs.
 - The only flow with real concurrency pressure: **5–7 simultaneous stations**, ~250 people over ~2 hours, clustered in bursts.
 - Search by name/CAPID/unit → display record (including flight/room assignment, and forms/prereq status once that logic is decided — see Open Decision below) → mark checked in.
 - **Must be idempotent**: check for an existing check-in row for that CAPID before writing, regardless of how the request arrived (double-click, retry after timeout, lock-queue replay).
@@ -119,7 +122,7 @@ Derived **directly and reliably from the RZ `SubEvents` column** — confirmed a
 - Runs independently of the other room checks — all can fire on the same save if applicable.
 
 #### Cadet/Senior Room Separation — HARD BLOCK, NO OVERRIDE (the one exception to "warning, never a block")
-- **Senior members must never be assigned to the same room as any cadet type** (student cadet or cadet cadre). "Cadet" here means any cadet member of the CAP organization — CAP cadet protection policy applies to all cadets regardless of age or student/cadre status, so student cadets and cadet cadre are treated identically for this rule. This is a cadet-protection rule, not a scheduling preference, and is the **only validation in this project that has no override path** — every other check in this system is intentionally warn-and-proceed.
+- **Senior members must never be assigned to the same room as any cadet type** (Student Cadet, ES Cadet, STEM Cadet, or Cadet Cadre — `CADET_TYPES` in `SyncRZ.gs`). "Cadet" here means any cadet member of the CAP organization — CAP cadet protection policy applies to all cadets regardless of age or student/cadre status, so all four cadet subtypes are treated identically for this rule. This is a cadet-protection rule, not a scheduling preference, and is the **only validation in this project that has no override path** — every other check in this system is intentionally warn-and-proceed.
 - **Enforced at the point of entry**: if staff attempt to save a room assignment that would place a senior member in a room already occupied by a cadet (of either type), or a cadet into a room already occupied by a senior, **the save must fail outright**. The error message should state the conflict plainly and instruct staff to resolve it via reassignment — there is no confirmation button that lets it through.
 - **Also needs a backup scan/report** (same pattern as the "excessive Away" report): periodically query `Assignments` for any `Building`+`Room` combination containing both a senior member and a cadet-type occupant, to catch data that predates this rule or slipped in through a bug. This is a detection report, not a live enforcement mechanism — the point-of-entry block is the actual enforcement.
 - This check is independent of, and takes precedence over, the gender and occupancy checks above — if a save would violate this rule, it is rejected regardless of what the other (warning-only) checks would have said.
@@ -130,8 +133,8 @@ Derived **directly and reliably from the RZ `SubEvents` column** — confirmed a
 
 **Minimum ratio: 12 cadets : 1 senior member.**
 
-- **"Cadet" = all cadet members of the CAP organization, regardless of student/cadre designation** — student cadets and cadet cadre are counted identically in the numerator. Cadet cadre are not supervisory adults for this purpose.
-- **Numerator** = count of cadets (student + cadre) whose **current status = `Present`** in `StatusLog`.
+- **"Cadet" = all cadet members of the CAP organization, regardless of student/cadre designation** — `STUDENT_CADET`, `ES_CADET`, `STEM_CADET`, and `CADET_CADRE` are all counted identically in the numerator (`CADET_TYPES` in `SyncRZ.gs`). Cadet cadre are not supervisory adults for this purpose. The three student subtypes are totaled separately elsewhere in the UI (they're separate registration events), but for ratio purposes they're one undifferentiated "cadet" bucket.
+- **Numerator** = count of cadets (student subtypes + cadre) whose **current status = `Present`** in `StatusLog`.
 - **Denominator** = count of senior members whose **current status = `Present`** in `StatusLog`.
 - **Only `Present` counts on either side** — `Pending`, `Away`, `O-Flight`, `Departed`, and `Cancelled` are all excluded from both numerator and denominator. A cadet on an orientation flight (`O-Flight`) does not count toward the numerator while flying, same treatment as `Away`.
 - **Visitors are excluded entirely.**

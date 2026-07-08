@@ -132,6 +132,8 @@
 
     .badge { display: inline-block; padding: 2px 8px; border-radius: 12px; font-size: 12px; font-weight: bold; }
     .t-STUDENT_CADET  { background: #cfe2ff; color: #084298; }
+    .t-ES_CADET       { background: #cff4fc; color: #055160; }
+    .t-STEM_CADET     { background: #ffe5d0; color: #7a3b00; }
     .t-CADET_CADRE    { background: #e9d8fd; color: #4a1d96; }
     .t-SENIOR_MEMBER  { background: #fff3cd; color: #664d03; }
 
@@ -351,7 +353,9 @@
 <div id="filters" style="display:none">
   <div class="type-tabs">
     <button class="tab-btn active" data-type="ALL"           onclick="setTypeFilter(this)">All</button>
-    <button class="tab-btn"        data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Students</button>
+    <button class="tab-btn"        data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Student</button>
+    <button class="tab-btn"        data-type="ES_CADET"      onclick="setTypeFilter(this)">ES Cadet</button>
+    <button class="tab-btn"        data-type="STEM_CADET"    onclick="setTypeFilter(this)">STEM Cadet</button>
     <button class="tab-btn"        data-type="CADET_CADRE"   onclick="setTypeFilter(this)">Cadre</button>
     <button class="tab-btn"        data-type="SENIOR_MEMBER" onclick="setTypeFilter(this)">Seniors</button>
   </div>
@@ -479,13 +483,14 @@
     renderTable();
   }
 
+  var TAB_LABELS = { ALL: 'All', STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' };
+
   function updateTabCounts() {
-    var counts = { ALL: allPeople.length, STUDENT_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
+    var counts = { ALL: allPeople.length, STUDENT_CADET: 0, ES_CADET: 0, STEM_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
     allPeople.forEach(function(p) { if (counts[p.attendeeType] !== undefined) counts[p.attendeeType]++; });
     document.querySelectorAll('.tab-btn').forEach(function(b) {
       var t = b.dataset.type;
-      b.textContent = ({ ALL: 'All', STUDENT_CADET: 'Students', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' }[t] || t)
-        + ' (' + (counts[t] || 0) + ')';
+      b.textContent = (TAB_LABELS[t] || t) + ' (' + (counts[t] || 0) + ')';
     });
   }
 
@@ -515,7 +520,7 @@
     }
     empty.style.display = 'none';
 
-    var typeLabel = { STUDENT_CADET: 'Student', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' };
+    var typeLabel = { STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' };
 
     tbody.innerHTML = rows.map(function(p) {
       var sel = p.capid === selectedCapid ? ' class="selected"' : '';
@@ -541,7 +546,7 @@
     var row = document.querySelector('tr[data-capid="' + capid + '"]');
     if (row) row.classList.add('selected');
 
-    var typeLabel = { STUDENT_CADET: 'Student Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' };
+    var typeLabel = { STUDENT_CADET: 'Student Cadet', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' };
     document.getElementById('editName').textContent = person.nameFirst + ' ' + person.nameLast;
     document.getElementById('editMeta').textContent =
       'CAPID ' + person.capid + ' · Unit ' + person.unit + ' · ' + (typeLabel[person.attendeeType] || person.attendeeType);
@@ -749,7 +754,7 @@
         html += '<div class="conflict-room">'
           + '<strong>' + esc(c.building) + ' / Room ' + esc(c.room) + '</strong>'
           + c.occupants.map(function(o) {
-              var t = { STUDENT_CADET: 'Student Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' }[o.type] || o.type;
+              var t = { STUDENT_CADET: 'Student Cadet', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member' }[o.type] || o.type;
               return '<div class="conflict-occ">' + esc(o.name) + ' &mdash; ' + t + '</div>';
             }).join('')
           + '</div>';

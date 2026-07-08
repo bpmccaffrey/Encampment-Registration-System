@@ -6,7 +6,7 @@ const VALID_STATUSES = ['Present', 'Pending', 'Away', 'O-Flight', 'Departed', 'C
 
 // ── Page-load data ────────────────────────────────────────────────────────────
 //
-// Returns every registrant (all three attendee types) with their current status
+// Returns every registrant (all five attendee types) with their current status
 // joined in from StatusLog, plus the live cadet:senior ratio. No Date objects.
 
 function getRosterPageData() {
@@ -181,7 +181,7 @@ function computeRatio_(statusMap, regData, regColMap) {
     var status = (statusMap[capid] && statusMap[capid].status) || 'Pending';
     if (status !== 'Present') continue;
 
-    if (type === 'STUDENT_CADET' || type === 'CADET_CADRE') cadetsPresent++;
+    if (CADET_TYPES.indexOf(type) !== -1) cadetsPresent++;
     else if (type === 'SENIOR_MEMBER') seniorsPresent++;
   }
 

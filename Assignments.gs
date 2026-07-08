@@ -137,12 +137,12 @@ function checkAssignment(capid, building, room) {
     }
 
     // ── 1. Cadet/senior separation (hard block — check first, takes precedence) ──
-    var isCadet  = person.attendeeType === 'STUDENT_CADET' || person.attendeeType === 'CADET_CADRE';
+    var isCadet  = CADET_TYPES.indexOf(person.attendeeType) !== -1;
     var isSenior = person.attendeeType === 'SENIOR_MEMBER';
 
     for (var i = 0; i < roomOccupants.length; i++) {
       var occ        = roomOccupants[i];
-      var occIsCadet = occ.type === 'STUDENT_CADET' || occ.type === 'CADET_CADRE';
+      var occIsCadet = CADET_TYPES.indexOf(occ.type) !== -1;
       var occIsSenior = occ.type === 'SENIOR_MEMBER';
       if ((isSenior && occIsCadet) || (isCadet && occIsSenior)) {
         result.cadetSeniorBlock    = true;
@@ -293,7 +293,7 @@ function scanRoomConflicts() {
     Object.keys(roomMap).forEach(function(key) {
       var rm        = roomMap[key];
       var hasCadet  = rm.occupants.some(function(o) {
-        return o.type === 'STUDENT_CADET' || o.type === 'CADET_CADRE';
+        return CADET_TYPES.indexOf(o.type) !== -1;
       });
       var hasSenior = rm.occupants.some(function(o) { return o.type === 'SENIOR_MEMBER'; });
       if (hasCadet && hasSenior) conflicts.push(rm);

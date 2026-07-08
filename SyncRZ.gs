@@ -1,4 +1,4 @@
-// Requires Drive Advanced Service: Apps Script editor → Services → Drive API v2
+// Requires Drive Advanced Service: Apps Script editor → Services → Drive API v3
 
 const REG_SHEET      = 'Registrations';
 const SYNC_LOG_SHEET = 'Sync Log';
@@ -23,11 +23,18 @@ const REG_COLUMNS = [
 // SubEvents is the authoritative source for attendee type — do not infer from MbrType.
 const SUBEVENT_TO_TYPE = {
   'Basic Student':                     'STUDENT_CADET',
-  'Advanced Encampment - ES Focus':    'STUDENT_CADET',
-  'Advanced Encampment - STEM Focus':  'STUDENT_CADET',
+  'Advanced Encampment - ES Focus':    'ES_CADET',
+  'Advanced Encampment - STEM Focus':  'STEM_CADET',
   'Cadet Cadre Only':                  'CADET_CADRE',
   'Senior Members Only':               'SENIOR_MEMBER'
 };
+
+// STUDENT_CADET, ES_CADET, and STEM_CADET are separately totaled (distinct RZ
+// sub-events) but behave identically everywhere else: check-in eligibility,
+// O-Flight status eligibility, and the ratio/room-separation "cadet" grouping.
+// Use these shared lists instead of re-deriving the set in each file.
+const STUDENT_CADET_TYPES = ['STUDENT_CADET', 'ES_CADET', 'STEM_CADET'];
+const CADET_TYPES          = STUDENT_CADET_TYPES.concat(['CADET_CADRE']);
 
 // ── Entry point ─────────────────────────────────────────────────────────────
 

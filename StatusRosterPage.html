@@ -186,6 +186,8 @@
 
     /* Type badge */
     .t-STUDENT_CADET  { background: #cfe2ff; color: #084298; }
+    .t-ES_CADET       { background: #cff4fc; color: #055160; }
+    .t-STEM_CADET     { background: #ffe5d0; color: #7a3b00; }
     .t-CADET_CADRE    { background: #e9d8fd; color: #4a1d96; }
     .t-SENIOR_MEMBER  { background: #fff3cd; color: #664d03; }
 
@@ -296,7 +298,9 @@
 <div id="filters" style="display:none">
   <div class="type-tabs">
     <button class="tab-btn active" data-type="ALL" onclick="setTypeFilter(this)">All</button>
-    <button class="tab-btn" data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Students</button>
+    <button class="tab-btn" data-type="STUDENT_CADET" onclick="setTypeFilter(this)">Student</button>
+    <button class="tab-btn" data-type="ES_CADET"      onclick="setTypeFilter(this)">ES Cadet</button>
+    <button class="tab-btn" data-type="STEM_CADET"    onclick="setTypeFilter(this)">STEM Cadet</button>
     <button class="tab-btn" data-type="CADET_CADRE"   onclick="setTypeFilter(this)">Cadre</button>
     <button class="tab-btn" data-type="SENIOR_MEMBER" onclick="setTypeFilter(this)">Seniors</button>
   </div>
@@ -356,6 +360,11 @@
   var selectedCapid = null;
   var pendingStatus = null;
   var ratioTimer   = null;
+
+  // Mirrors STUDENT_CADET_TYPES / CADET_TYPES in SyncRZ.gs — client-side JS can't
+  // see server constants, so this list is kept in sync manually.
+  var STUDENT_CADET_TYPES = ['STUDENT_CADET', 'ES_CADET', 'STEM_CADET'];
+  var CADET_TYPES         = STUDENT_CADET_TYPES.concat(['CADET_CADRE']);
 
   // ── Page load ──────────────────────────────────────────────────────────────
   google.script.run
@@ -445,13 +454,14 @@
     });
   }
 
+  var TAB_LABELS = { ALL: 'All', STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' };
+
   function updateTabCounts() {
-    var counts = { ALL: allRoster.length, STUDENT_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
+    var counts = { ALL: allRoster.length, STUDENT_CADET: 0, ES_CADET: 0, STEM_CADET: 0, CADET_CADRE: 0, SENIOR_MEMBER: 0 };
     allRoster.forEach(function(p) { if (counts[p.attendeeType] !== undefined) counts[p.attendeeType]++; });
     document.querySelectorAll('.tab-btn').forEach(function(b) {
       var t = b.dataset.type;
-      b.textContent = ({ ALL: 'All', STUDENT_CADET: 'Students', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' }[t] || t)
-        + ' (' + (counts[t] || 0) + ')';
+      b.textContent = (TAB_LABELS[t] || t) + ' (' + (counts[t] || 0) + ')';
     });
   }
 
@@ -470,7 +480,7 @@
 
     tbody.innerHTML = rows.map(function(p) {
       var sel      = p.capid === selectedCapid ? ' class="selected"' : '';
-      var typeLbl  = { STUDENT_CADET: 'Student', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' }[p.attendeeType] || p.attendeeType;
+      var typeLbl  = { STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' }[p.attendeeType] || p.attendeeType;
       return '<tr' + sel + ' data-capid="' + esc(p.capid) + '" onclick="selectPerson(\'' + p.capid + '\')">'
         + '<td class="td-name">' + esc(p.nameLast) + ', ' + esc(p.nameFirst) + '</td>'
         + '<td class="td-meta">' + esc(p.capid) + '</td>'
@@ -507,7 +517,7 @@
     // Build status buttons — hide O-Flight for non-student types
     var statuses = ['Present', 'Pending', 'Away', 'O-Flight', 'Departed', 'Cancelled'];
     document.getElementById('statusBtns').innerHTML = statuses.map(function(s) {
-      if (s === 'O-Flight' && person.attendeeType !== 'STUDENT_CADET') return '';
+      if (s === 'O-Flight' && STUDENT_CADET_TYPES.indexOf(person.attendeeType) === -1) return '';
       var isCurrent = s === person.currentStatus;
       return '<button class="status-btn s-' + s + (isCurrent ? ' current' : '') + '"'
         + (isCurrent ? ' disabled title="Current status"' : ' onclick="selectStatus(\'' + s + '\')"')
@@ -596,7 +606,7 @@
     var cadets = 0, seniors = 0;
     allRoster.forEach(function(p) {
       if (p.currentStatus !== 'Present') return;
-      if (p.attendeeType === 'STUDENT_CADET' || p.attendeeType === 'CADET_CADRE') cadets++;
+      if (CADET_TYPES.indexOf(p.attendeeType) !== -1) cadets++;
       else if (p.attendeeType === 'SENIOR_MEMBER') seniors++;
     });
     var localRatio = seniors > 0 ? Math.round(cadets / seniors * 10) / 10 : null;

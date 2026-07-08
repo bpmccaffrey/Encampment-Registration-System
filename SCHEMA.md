@@ -42,11 +42,13 @@ Key: `RegistrantsCAPID` (confirmed unique, non-blank across the full sample expo
 | `SubEvents` value | `AttendeeType` |
 |---|---|
 | `Basic Student` | `STUDENT_CADET` |
-| `Advanced Encampment - ES Focus` | `STUDENT_CADET` |
-| `Advanced Encampment - STEM Focus` | `STUDENT_CADET` |
+| `Advanced Encampment - ES Focus` | `ES_CADET` |
+| `Advanced Encampment - STEM Focus` | `STEM_CADET` |
 | `Cadet Cadre Only` | `CADET_CADRE` |
 | `Senior Members Only` | `SENIOR_MEMBER` |
 | *(anything else / unrecognized)* | Flag for manual review — do not guess |
+
+Five distinct `AttendeeType` values total. `STUDENT_CADET`, `ES_CADET`, and `STEM_CADET` are separate registration events and are totaled separately throughout the UI, but behave identically for every rule that groups by "cadet vs. senior" (check-in eligibility, O-Flight eligibility, ratio numerator, room-separation hard block) — see `STUDENT_CADET_TYPES` / `CADET_TYPES` in `SyncRZ.gs`, the single shared definition of that grouping.
 
 Note: `Visitor` is **not** a possible value here — visitors never appear in `Registrations` at all; they exist solely in `VisitorLog`.
 
@@ -79,12 +81,12 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 |---|---|---|
 | Timestamp | string | |
 | CAPID | string | |
-| AttendeeType | string | `STUDENT_CADET` / `CADET_CADRE` / `SENIOR_MEMBER` |
+| AttendeeType | string | `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE` / `SENIOR_MEMBER` |
 | OldStatus | string | One of the six states, or blank if first entry |
 | NewStatus | string | `Present` / `Pending` / `Away` / `Departed` / `Cancelled` / `O-Flight` |
 | ChangedBy | string | Worker/staff name |
 
-- **`O-Flight`** is specific to student cadets — temporarily away on an orientation flight. Excluded from the ratio numerator while active, same treatment as `Away`.
+- **`O-Flight`** is specific to the three student-cadet subtypes (`STUDENT_CADET` / `ES_CADET` / `STEM_CADET`) — temporarily away on an orientation flight. Excluded from the ratio numerator while active, same treatment as `Away`.
 - Before a student cadet's first check-in, their implicit status is `Pending` — no row is needed for that; absence of any `StatusLog` row for a CAPID **is** "Pending."
 
 **Current status for any CAPID** = the `NewStatus` of their most recent row in this log. Never cache this elsewhere — always compute live.

@@ -5,9 +5,11 @@ const STATUSLOG_SHEET = 'StatusLog';
 
 // ── Page-load data ────────────────────────────────────────────────────────────
 //
-// Called once per session. Returns every STUDENT_CADET from Registrations with
-// their Assignments joined in, plus a CAPID→timestamp map of already-checked-in
-// cadets so the client can display status without an extra round-trip.
+// Called once per session. Returns every student-cadet-type registrant
+// (STUDENT_CADET, ES_CADET, STEM_CADET — see STUDENT_CADET_TYPES in SyncRZ.gs)
+// from Registrations with their Assignments joined in, plus a CAPID→timestamp
+// map of already-checked-in cadets so the client can display status without
+// an extra round-trip.
 // No Date objects in the return value — a single raw Date silently nulls everything.
 
 function getCheckInPageData() {
@@ -57,11 +59,11 @@ function getCheckInPageData() {
       }
     }
 
-    // Build cadet list — student cadets only.
+    // Build cadet list — student-cadet types only (Student/ES/STEM Cadet).
     var typeIdx = regColMap['AttendeeType'];
     var cadets  = [];
     for (var r = 1; r < regData.length; r++) {
-      if (String(regData[r][typeIdx] || '').trim() !== 'STUDENT_CADET') continue;
+      if (STUDENT_CADET_TYPES.indexOf(String(regData[r][typeIdx] || '').trim()) === -1) continue;
       var capid = String(regData[r][regColMap[CAPID_COL]] || '').trim();
       if (!capid) continue;
       var assign = assignByCAPID[capid] || { flight: '', building: '', room: '' };
@@ -106,7 +108,7 @@ function checkInCadet(capid, workerName, notes) {
   if (!reg) {
     return { success: false, error: 'CAPID ' + capid + ' not found in Registrations.' };
   }
-  if (reg.attendeeType !== 'STUDENT_CADET') {
+  if (STUDENT_CADET_TYPES.indexOf(reg.attendeeType) === -1) {
     return { success: false,
              error: 'CAPID ' + capid + ' is registered as ' + reg.attendeeType + ', not a student cadet.' };
   }
@@ -136,7 +138,7 @@ function checkInCadet(capid, workerName, notes) {
     // DayOf_CheckIns write so both land atomically under one lock acquisition.
     var slSheet = getOrCreateSheet_(ss, STATUSLOG_SHEET,
       ['Timestamp', 'CAPID', 'AttendeeType', 'OldStatus', 'NewStatus', 'ChangedBy']);
-    slSheet.appendRow([now, capid, 'STUDENT_CADET', '', 'Present', workerName]);
+    slSheet.appendRow([now, capid, reg.attendeeType, '', 'Present', workerName]);
 
     return { success: true, alreadyCheckedIn: false, timestamp: now };
 
