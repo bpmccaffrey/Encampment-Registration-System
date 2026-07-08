@@ -7,6 +7,7 @@ A Google Apps Script web app backed by a Google Sheet for managing in-person reg
 | Screen | URL parameter | Purpose |
 |---|---|---|
 | Landing page | `?page=home` | How-to overview and links to all screens |
+| Status Dashboard | `?page=dashboard` | Read-only live cadet:senior ratio + Present/Pending/Away/O-Flight totals by attendee type; 30s auto-refresh |
 | Student Check-In | *(default)* | Search by name/CAPID/unit → mark cadet checked in |
 | Status Roster | `?page=roster` | Track Present/Away/O-Flight/Departed/Cancelled for all attendees; live cadet:senior ratio |
 | Assignments | `?page=assignments` | Set flight, building, and room for each attendee |
@@ -35,6 +36,8 @@ Assignments.gs        — Flight/room assignment server functions
 AssignmentsPage.html  — Assignment UI
 Visitors.gs           — Visitor check-in/out server functions
 VisitorsPage.html     — Visitor UI
+Dashboard.gs          — Read-only status dashboard server functions
+DashboardPage.html    — Status dashboard UI, routed at ?page=dashboard
 LandingPage.html      — Landing page (how-to + links to all screens), routed at ?page=home
 appsscript.json       — Apps Script manifest
 SCHEMA.md             — Full column-level schema for all 8 sheet tabs

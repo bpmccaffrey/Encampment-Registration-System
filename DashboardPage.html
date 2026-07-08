@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MAWG Encampment 2026 — Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      font-size: 14px;
+      background: #f0f2f5;
+      color: #212529;
+    }
+
+    /* ── Header ── */
+    header {
+      background: #003087;
+      color: #fff;
+      padding: 10px 18px;
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    header h1 { margin: 0; font-size: 16px; flex: 1; }
+
+    /* ── Page nav ── */
+    .page-nav {
+      background: #002266;
+      padding: 6px 18px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .page-nav a {
+      color: #cdd8f0;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .page-nav a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .page-nav a.current { background: rgba(255,255,255,0.18); color: #fff; font-weight: bold; cursor: default; }
+
+    /* ── Ratio bar ── */
+    #ratioBar {
+      padding: 16px 18px;
+      display: flex;
+      align-items: center;
+      gap: 18px;
+      font-size: 17px;
+      font-weight: bold;
+      border-bottom: 2px solid rgba(0,0,0,0.1);
+    }
+    #ratioBar.ok  { background: #d1e7dd; color: #0a3622; }
+    #ratioBar.bad { background: #f8d7da; color: #58151c; }
+    #ratioBar.loading { background: #e9ecef; color: #495057; }
+    #ratioValue   { font-size: 22px; }
+    #ratioCounts  { font-size: 14px; font-weight: normal; opacity: 0.8; flex: 1; }
+    #refreshBtn {
+      padding: 6px 14px;
+      background: rgba(0,0,0,0.12);
+      border: none;
+      border-radius: 4px;
+      font-size: 12px;
+      cursor: pointer;
+      color: inherit;
+    }
+
+    /* ── Load / error messages ── */
+    #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
+
+    /* ── Status cards ── */
+    #statusGrid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 16px;
+      padding: 18px;
+    }
+    .status-card {
+      background: #fff;
+      border: 1px solid #dee2e6;
+      border-radius: 8px;
+      padding: 18px 20px;
+    }
+    .status-card h2 {
+      margin: 0 0 6px;
+      font-size: 13px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: #6c757d;
+    }
+    .status-total { font-size: 42px; font-weight: bold; margin-bottom: 14px; line-height: 1; }
+    .sc-Present   .status-total { color: #0a3622; }
+    .sc-Pending   .status-total { color: #495057; }
+    .sc-Away      .status-total { color: #664d03; }
+    .sc-O-Flight  .status-total { color: #084298; }
+
+    .type-breakdown { display: flex; flex-direction: column; gap: 5px; }
+    .type-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 13px;
+      padding: 3px 0;
+      border-bottom: 1px solid #f1f3f5;
+    }
+    .type-row:last-child { border-bottom: none; }
+    .type-name  { color: #495057; }
+    .type-count { font-weight: bold; }
+  </style>
+</head>
+<body>
+<? var appUrl = ScriptApp.getService().getUrl(); ?>
+
+<header>
+  <h1>MAWG Encampment 2026 &mdash; Status Dashboard</h1>
+</header>
+
+<nav class="page-nav">
+  <a href="<?= appUrl ?>?page=home" target="_top">Home</a>
+  <a href="<?= appUrl ?>?page=dashboard" target="_top" class="current">Dashboard</a>
+  <a href="<?= appUrl ?>?page=checkin" target="_top">Check-In</a>
+  <a href="<?= appUrl ?>?page=roster" target="_top">Status Roster</a>
+  <a href="<?= appUrl ?>?page=assignments" target="_top">Assignments</a>
+  <a href="<?= appUrl ?>?page=visitors" target="_top">Visitors</a>
+</nav>
+
+<div id="ratioBar" class="loading">
+  <div id="ratioValue">Loading&hellip;</div>
+  <div id="ratioCounts"></div>
+  <button id="refreshBtn" onclick="refreshDashboard()" title="Refresh now">&#8635; Refresh</button>
+</div>
+
+<div id="loadMsg">Loading dashboard&hellip;</div>
+
+<div id="statusGrid" style="display:none"></div>
+
+<script>
+  var STATUS_ORDER = ['Present', 'Pending', 'Away', 'O-Flight'];
+  var TYPE_ORDER   = ['STUDENT_CADET', 'ES_CADET', 'STEM_CADET', 'CADET_CADRE', 'SENIOR_MEMBER'];
+  var TYPE_LABELS  = {
+    STUDENT_CADET: 'Student Cadet', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet',
+    CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member'
+  };
+
+  var refreshTimer = null;
+
+  // ── Page load ──────────────────────────────────────────────────────────────
+  google.script.run
+    .withSuccessHandler(onDataLoaded)
+    .withFailureHandler(onLoadError)
+    .getDashboardData();
+
+  function onDataLoaded(data) {
+    if (data.error) {
+      document.getElementById('loadMsg').innerHTML =
+        '<span style="color:#c5221f"><strong>Error:</strong> ' + esc(data.error) + '</span>';
+      return;
+    }
+    document.getElementById('loadMsg').style.display   = 'none';
+    document.getElementById('statusGrid').style.display = 'grid';
+
+    renderRatio(data.ratio);
+    renderCards(data.statuses);
+
+    // Auto-refresh every 30 s — matches the Status Roster ratio refresh cadence.
+    clearInterval(refreshTimer);
+    refreshTimer = setInterval(refreshDashboard, 30000);
+  }
+
+  function onLoadError(err) {
+    document.getElementById('loadMsg').innerHTML =
+      '<span style="color:#c5221f"><strong>Failed to load:</strong> ' + esc(err.message) + '</span>';
+  }
+
+  function refreshDashboard() {
+    google.script.run
+      .withSuccessHandler(function(data) {
+        if (data.error) return; // keep showing last-known-good data on a transient failure
+        renderRatio(data.ratio);
+        renderCards(data.statuses);
+      })
+      .withFailureHandler(function() {}) // silent on refresh failure
+      .getDashboardData();
+  }
+
+  // ── Ratio ──────────────────────────────────────────────────────────────────
+  function renderRatio(r) {
+    var bar   = document.getElementById('ratioBar');
+    var valEl = document.getElementById('ratioValue');
+    var cntEl = document.getElementById('ratioCounts');
+
+    var ratioStr;
+    if (r.seniorsPresent === 0 && r.cadetsPresent === 0) {
+      ratioStr = 'No one Present yet';
+    } else if (r.seniorsPresent === 0) {
+      ratioStr = r.cadetsPresent + ' cadets, 0 seniors — NEEDS SENIORS';
+    } else {
+      ratioStr = r.ratio + ' : 1 — ' + (r.ok ? 'OK' : 'NEEDS SENIORS');
+    }
+
+    bar.className     = (r.ok ? 'ok' : 'bad');
+    valEl.textContent  = ratioStr;
+    cntEl.textContent  = r.cadetsPresent + ' cadets present · ' + r.seniorsPresent + ' seniors present';
+  }
+
+  // ── Status cards ───────────────────────────────────────────────────────────
+  function renderCards(statuses) {
+    var grid = document.getElementById('statusGrid');
+    grid.innerHTML = STATUS_ORDER.map(function(status) {
+      var bucket = statuses[status] || { TOTAL: 0, byType: {} };
+      var rows = TYPE_ORDER.map(function(t) {
+        return '<div class="type-row"><span class="type-name">' + esc(TYPE_LABELS[t]) + '</span>'
+          + '<span class="type-count">' + (bucket.byType[t] || 0) + '</span></div>';
+      }).join('');
+      return '<div class="status-card sc-' + status + '">'
+        + '<h2>' + esc(status) + '</h2>'
+        + '<div class="status-total">' + bucket.TOTAL + '</div>'
+        + '<div class="type-breakdown">' + rows + '</div>'
+        + '</div>';
+    }).join('');
+  }
+
+  // ── Utilities ──────────────────────────────────────────────────────────────
+  function esc(s) {
+    return String(s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+</script>
+</body>
+</html>

@@ -26,6 +26,11 @@ function doGet(e) {
       .setTitle('MAWG Encampment 2026 — Status Roster')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
   }
+  if (page === 'dashboard') {
+    return HtmlService.createTemplateFromFile('DashboardPage').evaluate()
+      .setTitle('MAWG Encampment 2026 — Dashboard')
+      .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
+  }
   if (page === 'assignments') {
     return HtmlService.createTemplateFromFile('AssignmentsPage').evaluate()
       .setTitle('MAWG Encampment 2026 — Assignments')

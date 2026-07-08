@@ -241,8 +241,9 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 4. ✅ Flight/room assignment screen — `Assignments.gs` + `AssignmentsPage.html`. Independent fields, cadet/senior room-pairing warning (changed from a hard block — see below), gender-mismatch and occupancy warnings, name/CAPID/unit/gender confirmation display, room conflict scan.
 5. ✅ Visitor check-in/out — `Visitors.gs` + `VisitorsPage.html`. Random V+5-digit ID generated inside lock, idempotent check-out.
 6. ✅ Landing page — `LandingPage.html`, routed at `?page=home`. How-to overview + links to all screens. Cross-page `<nav class="page-nav">` bar (current page marked via a `.current` class) was also added to `CheckInPage.html`, `StatusRosterPage.html`, `AssignmentsPage.html`, and `VisitorsPage.html` so staff can jump directly between screens without going back through the landing page. **Nav links are built from `ScriptApp.getService().getUrl()`, not a relative href** — see the platform-gotcha note below; `target="_top"` alone is not sufficient here.
-7. ❌ Forms/prerequisites gate — **will not be implemented** (customer decision). RZ prerequisite fields still sync into `Registrations` as informational data but are never read by check-in.
-8. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
+7. ✅ Status dashboard — `Dashboard.gs` + `DashboardPage.html`, routed at `?page=dashboard`. Read-only, no worker login, no writes — safe to leave open on a shared display. Live cadet:senior ratio plus Present/Pending/Away/O-Flight totals broken down by attendee type; 30-second auto-refresh, same cadence as the Status Roster ratio bar. Departed/Cancelled intentionally not tracked here (by request — only the four listed statuses).
+8. ❌ Forms/prerequisites gate — **will not be implemented** (customer decision). RZ prerequisite fields still sync into `Registrations` as informational data but are never read by check-in.
+9. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
 
 ### Web App URL Routing
 
@@ -255,6 +256,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 | `<url>?page=assignments` | Flight/room assignments | `AssignmentsPage.html` |
 | `<url>?page=visitors` | Visitor check-in/out | `VisitorsPage.html` |
 | `<url>?page=home` | Landing page + how-to | `LandingPage.html` |
+| `<url>?page=dashboard` | Read-only status dashboard | `DashboardPage.html` |
 
 ---
 
