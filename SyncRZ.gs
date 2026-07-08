@@ -137,6 +137,7 @@ function processRZUpload(filename, base64Data) {
         if (col === 'AttendeeType')   return attendeeType;
         if (col === 'SourceFile')     return filename;
         if (col === 'LastSyncedDate') return now;
+        if (col === 'Unit')           return buildUnitField_(rzRow, rzColMap);
         var rzIdx = rzColMap[col];
         if (rzIdx === undefined) return '';
         var val = rzRow[rzIdx];
@@ -214,6 +215,18 @@ function processRZUpload(filename, base64Data) {
 }
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
+
+// Registrations.Unit is Region-Wing-Unit concatenated with dashes (e.g. "NER-MA-002"),
+// built from three separate RZ columns. The Unit number is zero-padded to 3 digits
+// defensively in case the Drive xlsx→Sheets conversion reads it as a number and drops
+// leading zeros.
+function buildUnitField_(rzRow, rzColMap) {
+  var region = String(rzRow[rzColMap['Region']] || '').trim();
+  var wing   = String(rzRow[rzColMap['Wing']] || '').trim();
+  var unit   = String(rzRow[rzColMap['Unit']] || '').trim();
+  if (/^\d+$/.test(unit)) unit = ('000' + unit).slice(-3);
+  return [region, wing, unit].filter(function(s) { return s; }).join('-');
+}
 
 function getOrCreateRegistrationsSheet_(ss) {
   var sheet = ss.getSheetByName(REG_SHEET);
