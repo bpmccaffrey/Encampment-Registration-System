@@ -92,13 +92,13 @@ function getCheckInPageData() {
 // DayOf_CheckIns and the first StatusLog row in one locked critical section.
 // One lock acquisition, both effects — no nested google.script.run calls needed.
 
-function checkInCadet(capid, workerName, notes) {
-  capid      = String(capid      || '').trim();
-  workerName = String(workerName || '').trim();
-  notes      = String(notes      || '').trim();
+function checkInCadet(capid, notes) {
+  capid = String(capid || '').trim();
+  notes = String(notes || '').trim();
+  var workerName = getActiveUserEmail_();
 
-  if (!capid || !workerName) {
-    return { success: false, error: 'CAPID and worker name are required.' };
+  if (!capid) {
+    return { success: false, error: 'CAPID is required.' };
   }
 
   // Server-side validation — don't trust the client's type classification.

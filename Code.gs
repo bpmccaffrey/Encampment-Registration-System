@@ -2,6 +2,20 @@ function getSpreadsheetUrl() {
   return SpreadsheetApp.getActiveSpreadsheet().getUrl();
 }
 
+// Email of the person currently accessing the web app (relies on the
+// "Execute as: User accessing the web app" deployment mode — see CLAUDE.md
+// Access Control). Used to attribute every write automatically instead of a
+// manually-typed worker identifier, which staff could mistype or leave blank.
+function getActiveUserEmail_() {
+  return Session.getActiveUser().getEmail() || 'unknown';
+}
+
+// Public — callable from the client via google.script.run, for the read-only
+// "Signed in as" header display.
+function getCurrentUserEmail() {
+  return getActiveUserEmail_();
+}
+
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Encampment')

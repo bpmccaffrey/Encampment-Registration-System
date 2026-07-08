@@ -183,15 +183,15 @@ function checkAssignment(capid, building, room) {
 // occupancy) are advisory and were already shown to staff before they confirmed.
 // Upserts: updates the existing row if the CAPID already has one, appends otherwise.
 
-function saveAssignment(capid, flight, building, room, workerName) {
-  capid      = String(capid      || '').trim();
-  flight     = String(flight     || '').trim();
-  building   = String(building   || '').trim();
-  room       = String(room       || '').trim();
-  workerName = String(workerName || '').trim();
+function saveAssignment(capid, flight, building, room) {
+  capid    = String(capid    || '').trim();
+  flight   = String(flight   || '').trim();
+  building = String(building || '').trim();
+  room     = String(room     || '').trim();
+  var workerName = getActiveUserEmail_();
 
-  if (!capid || !workerName) {
-    return { success: false, error: 'CAPID and worker name are required.' };
+  if (!capid) {
+    return { success: false, error: 'CAPID is required.' };
   }
 
   var ss  = SpreadsheetApp.getActiveSpreadsheet();

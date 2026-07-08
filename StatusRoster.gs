@@ -75,13 +75,13 @@ function getRatioStats() {
 // in the target state (idempotency for double-taps), otherwise appends a new
 // StatusLog row. Returns a plain object with no Date objects.
 
-function changeStatus(capid, newStatus, workerName) {
-  capid      = String(capid      || '').trim();
-  newStatus  = String(newStatus  || '').trim();
-  workerName = String(workerName || '').trim();
+function changeStatus(capid, newStatus) {
+  capid     = String(capid     || '').trim();
+  newStatus = String(newStatus || '').trim();
+  var workerName = getActiveUserEmail_();
 
-  if (!capid || !workerName) {
-    return { success: false, error: 'CAPID and worker name are required.' };
+  if (!capid) {
+    return { success: false, error: 'CAPID is required.' };
   }
   if (VALID_STATUSES.indexOf(newStatus) === -1) {
     return { success: false, error: 'Invalid status: ' + newStatus };
@@ -117,7 +117,8 @@ function changeStatus(capid, newStatus, workerName) {
       alreadyInState: false,
       oldStatus:     oldStatus,
       newStatus:     newStatus,
-      timestamp:     now
+      timestamp:     now,
+      changedBy:     workerName
     };
 
   } finally {

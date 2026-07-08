@@ -63,12 +63,12 @@ function getVisitorPageData() {
 // VisitorLog row under a script lock. The ID generation and write are inside
 // the lock so two concurrent check-ins can't collide on the same ID.
 
-function checkInVisitor(name, workerName) {
-  name       = String(name       || '').trim();
-  workerName = String(workerName || '').trim();
+function checkInVisitor(name) {
+  name = String(name || '').trim();
+  var workerName = getActiveUserEmail_();
 
-  if (!name || !workerName) {
-    return { success: false, error: 'Visitor name and worker name are required.' };
+  if (!name) {
+    return { success: false, error: 'Visitor name is required.' };
   }
 
   var ss   = SpreadsheetApp.getActiveSpreadsheet();
@@ -86,7 +86,7 @@ function checkInVisitor(name, workerName) {
 
     sheet.appendRow([vid, name, now, workerName, '', '']);
 
-    return { success: true, visitorId: vid, timestamp: now };
+    return { success: true, visitorId: vid, timestamp: now, checkInWorker: workerName };
 
   } finally {
     lock.releaseLock();
@@ -99,12 +99,12 @@ function checkInVisitor(name, workerName) {
 // the checkout timestamp and worker. Returns alreadyCheckedOut: true if the row
 // was already closed — idempotency for double-clicks or retries.
 
-function checkOutVisitor(visitorId, workerName) {
-  visitorId  = String(visitorId  || '').trim();
-  workerName = String(workerName || '').trim();
+function checkOutVisitor(visitorId) {
+  visitorId = String(visitorId || '').trim();
+  var workerName = getActiveUserEmail_();
 
-  if (!visitorId || !workerName) {
-    return { success: false, error: 'Visitor ID and worker name are required.' };
+  if (!visitorId) {
+    return { success: false, error: 'Visitor ID is required.' };
   }
 
   var ss   = SpreadsheetApp.getActiveSpreadsheet();
@@ -149,7 +149,7 @@ function checkOutVisitor(visitorId, workerName) {
     sheet.getRange(openRow, coTsCol).setValue(now);
     sheet.getRange(openRow, coWkrCol).setValue(workerName);
 
-    return { success: true, alreadyCheckedOut: false, timestamp: now };
+    return { success: true, alreadyCheckedOut: false, timestamp: now, checkOutWorker: workerName };
 
   } finally {
     lock.releaseLock();

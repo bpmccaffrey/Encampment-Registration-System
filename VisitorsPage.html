@@ -26,16 +26,7 @@
       flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 16px; flex: 1; }
-    .worker-wrap { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .worker-wrap label { font-size: 13px; opacity: 0.85; }
-    #workerName {
-      padding: 4px 8px;
-      border: 2px solid transparent;
-      border-radius: 4px;
-      font-size: 13px;
-      width: 155px;
-    }
-    #workerName.missing { border-color: #ff6b6b; }
+    #signedInAs { font-size: 12px; opacity: 0.8; white-space: nowrap; }
 
     /* ── Page nav ── */
     .page-nav {
@@ -182,10 +173,7 @@
 
 <header>
   <h1>MAWG Encampment 2026 &mdash; Visitor Check-In / Check-Out</h1>
-  <div class="worker-wrap">
-    <label for="workerName">Worker CAPID:</label>
-    <input id="workerName" type="text" placeholder="Your CAPID" autocomplete="off">
-  </div>
+  <span id="signedInAs"></span>
 </header>
 
 <nav class="page-nav">
@@ -248,6 +236,11 @@
     .withFailureHandler(onLoadError)
     .getVisitorPageData();
 
+  google.script.run
+    .withSuccessHandler(function(email) { document.getElementById('signedInAs').textContent = 'Signed in as ' + email; })
+    .withFailureHandler(function() {})
+    .getCurrentUserEmail();
+
   function onDataLoaded(data) {
     if (data.error && !data.active.length && !data.departed.length) {
       document.getElementById('loadMsg').innerHTML =
@@ -307,16 +300,7 @@
 
   // ── Check in ───────────────────────────────────────────────────────────────
   function doCheckIn() {
-    var workerName   = document.getElementById('workerName').value.trim();
     var visitorName  = document.getElementById('visitorName').value.trim();
-
-    if (!workerName) {
-      document.getElementById('workerName').classList.add('missing');
-      document.getElementById('workerName').focus();
-      showCheckInBanner('Enter your CAPID at the top of the page first.', 'error');
-      return;
-    }
-    document.getElementById('workerName').classList.remove('missing');
 
     if (!visitorName) {
       document.getElementById('visitorName').focus();
@@ -332,7 +316,7 @@
     google.script.run
       .withSuccessHandler(onCheckInDone)
       .withFailureHandler(onCheckInError)
-      .checkInVisitor(visitorName, workerName);
+      .checkInVisitor(visitorName);
   }
 
   function onCheckInDone(result) {
@@ -360,7 +344,7 @@
       visitorId:        result.visitorId,
       name:             name,
       checkInTimestamp: result.timestamp.slice(11, 16),
-      checkInWorker:    document.getElementById('workerName').value.trim()
+      checkInWorker:    result.checkInWorker
     });
     renderLists();
     document.getElementById('visitorName').focus();
@@ -375,21 +359,13 @@
 
   // ── Check out ──────────────────────────────────────────────────────────────
   function doCheckOut(visitorId) {
-    var workerName = document.getElementById('workerName').value.trim();
-    if (!workerName) {
-      document.getElementById('workerName').classList.add('missing');
-      document.getElementById('workerName').focus();
-      return;
-    }
-    document.getElementById('workerName').classList.remove('missing');
-
     var btn = document.getElementById('cobtn-' + visitorId);
     if (btn) { btn.disabled = true; btn.textContent = 'Checking out…'; }
 
     google.script.run
       .withSuccessHandler(function(result) { onCheckOutDone(result, visitorId); })
       .withFailureHandler(function(err)    { onCheckOutError(err, visitorId); })
-      .checkOutVisitor(visitorId, workerName);
+      .checkOutVisitor(visitorId);
   }
 
   function onCheckOutDone(result, visitorId) {
@@ -412,7 +388,7 @@
     if (idx !== -1) {
       var v = activeVisitors.splice(idx, 1)[0];
       v.checkOutTimestamp = result.timestamp.slice(11, 16);
-      v.checkOutWorker    = document.getElementById('workerName').value.trim();
+      v.checkOutWorker    = result.checkOutWorker;
       departedVisitors.unshift(v);
     }
     renderLists();

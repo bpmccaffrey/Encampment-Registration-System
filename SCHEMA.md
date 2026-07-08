@@ -64,7 +64,7 @@ Append-only. One row per check-in event. **This is the physical-arrival record o
 | CAPID | string | Must match `Registrations.CAPID` |
 | Name | string | Denormalized for readability in the sheet |
 | Unit | string | Denormalized |
-| WorkerName | string | Who performed the check-in |
+| WorkerName | string | Google account email of whoever performed the check-in — captured automatically server-side via `Session.getActiveUser().getEmail()`, not typed by the worker |
 | Notes | string | Optional |
 
 **Idempotency rule:** before appending, check whether a row for this CAPID already exists. If it does, return the existing row's info rather than writing a duplicate — regardless of whether the duplicate request came from a double-click, a lock-timeout retry, or a stale client resubmitting.
@@ -84,7 +84,7 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 | AttendeeType | string | `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE` / `SENIOR_MEMBER` |
 | OldStatus | string | One of the six states, or blank if first entry |
 | NewStatus | string | `Present` / `Pending` / `Away` / `Departed` / `Cancelled` / `O-Flight` |
-| ChangedBy | string | Worker/staff name |
+| ChangedBy | string | Google account email of whoever made the change — captured automatically server-side via `Session.getActiveUser().getEmail()`, not typed by staff |
 
 - **`O-Flight`** applies to any cadet type — `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE` — temporarily away on an orientation flight. Senior members are never O-Flight eligible. Excluded from the ratio numerator while active, same treatment as `Away`.
 - Before a student cadet's first check-in, their implicit status is `Pending` — no row is needed for that; absence of any `StatusLog` row for a CAPID **is** "Pending."
@@ -106,9 +106,9 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 | VisitorID | string | Generated at check-in: `V` + 5 digits, e.g. `V04213`. See format rules below. |
 | Name | string | As given at the table |
 | CheckInTimestamp | string | |
-| CheckInWorker | string | |
+| CheckInWorker | string | Google account email, captured automatically via `Session.getActiveUser().getEmail()` — not typed |
 | CheckOutTimestamp | string | Blank until checked out |
-| CheckOutWorker | string | Blank until checked out |
+| CheckOutWorker | string | Blank until checked out; same auto-captured email as `CheckInWorker` |
 
 ### Visitor ID format
 
@@ -135,7 +135,7 @@ One row per CAPID who has any assignment. Editable pre-event and day-of by cadet
 | Building | string | Independent of Flight — no inference between the two |
 | Room | string | Building + Room only — **no bunk-level assignment** |
 | LastUpdated | string | Timestamp |
-| UpdatedBy | string | Staff name |
+| UpdatedBy | string | Google account email of whoever saved the assignment — captured automatically server-side via `Session.getActiveUser().getEmail()`, not typed by staff |
 
 - **Blank `Building`/`Room` is a normal, expected state** for many senior members — never display or treat this as missing/error data.
 - `Flight`, `Building`, and `Room` are **independently set** — no formula connects them to each other or to `AttendeeType`.

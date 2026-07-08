@@ -28,16 +28,7 @@
       flex-wrap: wrap;
     }
     header h1 { margin: 0; font-size: 16px; flex: 1; }
-    .worker-wrap { display: flex; align-items: center; gap: 7px; white-space: nowrap; }
-    .worker-wrap label { font-size: 13px; opacity: 0.85; }
-    #workerName {
-      padding: 4px 8px;
-      border: 2px solid transparent;
-      border-radius: 4px;
-      font-size: 13px;
-      width: 155px;
-    }
-    #workerName.missing { border-color: #ff6b6b; }
+    #signedInAs { font-size: 12px; opacity: 0.8; white-space: nowrap; }
 
     /* ── Page nav ── */
     .page-nav {
@@ -274,10 +265,7 @@
 
 <header>
   <h1>MAWG Encampment 2026 &mdash; Status Roster</h1>
-  <div class="worker-wrap">
-    <label for="workerName">Worker CAPID:</label>
-    <input id="workerName" type="text" placeholder="Your CAPID" autocomplete="off">
-  </div>
+  <span id="signedInAs"></span>
 </header>
 
 <nav class="page-nav">
@@ -373,6 +361,11 @@
     .withSuccessHandler(onRosterLoaded)
     .withFailureHandler(onLoadError)
     .getRosterPageData();
+
+  google.script.run
+    .withSuccessHandler(function(email) { document.getElementById('signedInAs').textContent = 'Signed in as ' + email; })
+    .withFailureHandler(function() {})
+    .getCurrentUserEmail();
 
   function onRosterLoaded(data) {
     if (data.error && !data.roster.length) {
@@ -553,15 +546,6 @@
 
   // ── Confirm status change ─────────────────────────────────────────────────
   function confirmChange() {
-    var workerName = document.getElementById('workerName').value.trim();
-    if (!workerName) {
-      document.getElementById('workerName').classList.add('missing');
-      document.getElementById('workerName').focus();
-      showPanelBanner('Enter your CAPID at the top of the page first.', 'error');
-      return;
-    }
-    document.getElementById('workerName').classList.remove('missing');
-
     if (!pendingStatus) {
       showPanelBanner('Select a target status first.', 'error');
       return;
@@ -575,7 +559,7 @@
     google.script.run
       .withSuccessHandler(onChangeDone)
       .withFailureHandler(onChangeError)
-      .changeStatus(selectedCapid, pendingStatus, workerName);
+      .changeStatus(selectedCapid, pendingStatus);
   }
 
   function onChangeDone(result) {
@@ -599,7 +583,7 @@
     if (person) {
       person.currentStatus  = result.newStatus;
       person.lastChange     = result.timestamp.slice(11, 16);
-      person.lastChangedBy  = document.getElementById('workerName').value.trim();
+      person.lastChangedBy  = result.changedBy;
     }
 
     renderTable();
