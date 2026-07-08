@@ -77,7 +77,7 @@ Five attendee types total — five separate `SubEvents` values now map to five d
 ### 1. Student Cadet Check-In (high concurrency)
 - Covers all three student-cadet subtypes identically — Student Cadet, ES Cadet, and STEM Cadet all check in through this same screen/flow (`STUDENT_CADET_TYPES` in `SyncRZ.gs`); only the recorded `AttendeeType` label differs.
 - The only flow with real concurrency pressure: **5–7 simultaneous stations**, ~250 people over ~2 hours, clustered in bursts.
-- Search by name/CAPID/unit → display record (including flight/room assignment, and forms/prereq status once that logic is decided — see Open Decision below) → mark checked in.
+- Search by name/CAPID/unit → display record (including flight/room assignment) → mark checked in. No forms/prerequisites gate — see Resolved Decision below.
 - **Must be idempotent**: check for an existing check-in row for that CAPID before writing, regardless of how the request arrived (double-click, retry after timeout, lock-queue replay).
 - **Must use `LockService.getScriptLock()`** around the write, with a short critical section and a sane timeout (e.g. `tryLock(10000)`), and a clear "still recording, please wait" UI state rather than a silent hang.
 - **Disable the action button while a request is in flight** — this was an explicit known bug in the prior tool and must not recur here.
@@ -144,18 +144,17 @@ Five attendee types total — five separate `SubEvents` values now map to five d
 
 ---
 
-## ⚠️ Open Decision — Forms / Prerequisites Gate (NOT YET RESOLVED)
+## Resolved Decision — Forms / Prerequisites Gate: Will Not Be Implemented
 
 The RZ export includes two related-but-not-identical summary flags:
 - `MeetsAttendPrereqs` (Yes/No)
 - `RequirementsByPassed` (True/False)
 
-These **disagree on ~7 of 220 rows** in the sample data — they are not interchangeable, and neither should be assumed authoritative without a decision. There are also ~15 granular individual training/qualification columns behind them (`IS100`, `IS700`, `FirstAid`, `AGH`, `MonthlySafety`, etc.) that could inform a more detailed warning if wanted.
+These **disagree on ~7 of 220 rows** in the sample data — they were never interchangeable. There are also ~15 granular individual training/qualification columns behind them (`IS100`, `IS700`, `FirstAid`, `AGH`, `MonthlySafety`, etc.) that could have informed a more detailed warning.
 
-**Status: customer is deciding after consulting another person.** Until resolved:
-- The `Registrations` schema reserves space for whichever field(s) end up mattering (see `SCHEMA.md`).
-- The check-in UI reserves a warning slot (e.g., "⚠ Prerequisites incomplete — see registrar") but the actual trigger condition is **not implemented** — do not guess at this logic; wait for the decision.
-- **Do not conflate this with medical/CAPF-60 forms** — this export appears to be about CAP training prerequisites, not medical paperwork. Whether medical form status is tracked elsewhere and needs its own separate gate is still an open question too.
+**Decision: no forms/prerequisites gate will be built.** Check-in does not warn on, block on, or otherwise surface prerequisite status at all.
+- The RZ columns (`MeetsAttendPrereqs`, `RequirementsByPassed`, and the individual training columns) still flow through the sync into `Registrations` as informational data — they're simply never read by any check-in or gating logic.
+- **Do not conflate this with medical/CAPF-60 forms** — this export appears to be about CAP training prerequisites, not medical paperwork. Whether medical form status is tracked elsewhere is a separate, still-open question, unaffected by this decision.
 
 ---
 
@@ -242,7 +241,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 4. ✅ Flight/room assignment screen — `Assignments.gs` + `AssignmentsPage.html`. Independent fields, cadet/senior room-pairing warning (changed from a hard block — see below), gender-mismatch and occupancy warnings, name/CAPID/unit/gender confirmation display, room conflict scan.
 5. ✅ Visitor check-in/out — `Visitors.gs` + `VisitorsPage.html`. Random V+5-digit ID generated inside lock, idempotent check-out.
 6. ✅ Landing page — `LandingPage.html`, routed at `?page=home`. How-to overview + links to all screens. Cross-page `<nav class="page-nav">` bar (current page marked via a `.current` class) was also added to `CheckInPage.html`, `StatusRosterPage.html`, `AssignmentsPage.html`, and `VisitorsPage.html` so staff can jump directly between screens without going back through the landing page. **Nav links are built from `ScriptApp.getService().getUrl()`, not a relative href** — see the platform-gotcha note below; `target="_top"` alone is not sufficient here.
-7. ⏸️ Forms/prerequisites gate — **blocked on customer decision**, implement once resolved.
+7. ❌ Forms/prerequisites gate — **will not be implemented** (customer decision). RZ prerequisite fields still sync into `Registrations` as informational data but are never read by check-in.
 8. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
 
 ### Web App URL Routing
@@ -265,7 +264,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 - [ ] Google Group created, all check-in workers added, dry-run OAuth consent completed by each
 - [ ] Protected ranges configured and tested against execute-as-user model with a real (non-owner) worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
-- [ ] Forms/prerequisites gate logic implemented per resolved decision
+- [x] Forms/prerequisites gate — decided: will not be implemented (see Resolved Decision above)
 - [ ] Concurrency test passed at 5–7 simulated simultaneous stations
 - [ ] Deployed as Web App, **New version**, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments` before go-live

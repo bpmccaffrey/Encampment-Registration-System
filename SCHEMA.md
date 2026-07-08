@@ -25,9 +25,9 @@ Key: `RegistrantsCAPID` (confirmed unique, non-blank across the full sample expo
 | RegistrationStatus | `RegistrationStatus` | |
 | Email / CellPhonePrimary / HomePhonePrimary | as named | |
 | EmergencyContactName / EmergencyContactNumber | as named | |
-| MeetsAttendPrereqs | `MeetsAttendPrereqs` | **Reserved — gate logic not yet implemented, see CLAUDE.md Open Decision** |
-| RequirementsByPassed | `RequirementsByPassed` | **Reserved — gate logic not yet implemented** |
-| (Individual training columns) | `IS100`, `IS700`, `FirstAid`, `AGH`, `MonthlySafety`, `ICUTDate`, `WingRunner`, `ORMB`, `ORMI`, `CPPTExpiration`, `IntroCAP`, `Date116`, `Date117_1/2/3` | Carry through as-is for now; may inform a more granular forms warning once the gate decision is made |
+| MeetsAttendPrereqs | `MeetsAttendPrereqs` | Informational only — no gate implemented, see CLAUDE.md Resolved Decision |
+| RequirementsByPassed | `RequirementsByPassed` | Informational only — no gate implemented |
+| (Individual training columns) | `IS100`, `IS700`, `FirstAid`, `AGH`, `MonthlySafety`, `ICUTDate`, `WingRunner`, `ORMB`, `ORMI`, `CPPTExpiration`, `IntroCAP`, `Date116`, `Date117_1/2/3` | Carry through as-is, informational only — never read by check-in or any gating logic |
 
 ### Fields added by this project (not from RZ)
 

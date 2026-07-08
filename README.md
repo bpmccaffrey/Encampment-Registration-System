@@ -104,7 +104,7 @@ Full architecture documentation, concurrency notes, and open decisions are in `C
 - [ ] Google Group created; all check-in workers added; each worker completes OAuth consent dry-run
 - [ ] Protected ranges configured and tested with a non-owner worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
-- [ ] Forms/prerequisites gate implemented (blocked on customer decision)
+- [x] Forms/prerequisites gate — decided: will not be implemented
 - [ ] Concurrency test completed at 5–7 simultaneous simulated stations
 - [ ] Deployed as Web App, New version, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments`

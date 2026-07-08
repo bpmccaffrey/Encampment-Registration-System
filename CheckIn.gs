@@ -76,7 +76,6 @@ function getCheckInPageData() {
         flight:             assign.flight,
         building:           assign.building,
         room:               assign.room
-        // meetsPrereqs / prereqsBypassed: reserved — gate logic pending customer decision
       });
     }
 
