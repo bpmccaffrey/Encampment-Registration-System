@@ -516,10 +516,11 @@
     curBadge.textContent = person.currentStatus;
     curBadge.className   = 'badge s-' + person.currentStatus;
 
-    // Build status buttons — hide O-Flight for non-student types
+    // Build status buttons — hide O-Flight for seniors (never O-Flight eligible);
+    // all cadet types (student subtypes + cadre) can be sent on O-Flight.
     var statuses = ['Present', 'Pending', 'Away', 'O-Flight', 'Departed', 'Cancelled'];
     document.getElementById('statusBtns').innerHTML = statuses.map(function(s) {
-      if (s === 'O-Flight' && STUDENT_CADET_TYPES.indexOf(person.attendeeType) === -1) return '';
+      if (s === 'O-Flight' && CADET_TYPES.indexOf(person.attendeeType) === -1) return '';
       var isCurrent = s === person.currentStatus;
       return '<button class="status-btn s-' + s + (isCurrent ? ' current' : '') + '"'
         + (isCurrent ? ' disabled title="Current status"' : ' onclick="selectStatus(\'' + s + '\')"')

@@ -48,7 +48,7 @@ Key: `RegistrantsCAPID` (confirmed unique, non-blank across the full sample expo
 | `Senior Members Only` | `SENIOR_MEMBER` |
 | *(anything else / unrecognized)* | Flag for manual review — do not guess |
 
-Five distinct `AttendeeType` values total. `STUDENT_CADET`, `ES_CADET`, and `STEM_CADET` are separate registration events and are totaled separately throughout the UI, but behave identically for every rule that groups by "cadet vs. senior" (check-in eligibility, O-Flight eligibility, ratio numerator, cadet/senior room-pairing warning) — see `STUDENT_CADET_TYPES` / `CADET_TYPES` in `SyncRZ.gs`, the single shared definition of that grouping.
+Five distinct `AttendeeType` values total. `STUDENT_CADET`, `ES_CADET`, and `STEM_CADET` are separate registration events and are totaled separately throughout the UI, but behave identically to each other for check-in eligibility (`STUDENT_CADET_TYPES` in `SyncRZ.gs` — only these three check in via Workflow #1). For ratio numerator, O-Flight eligibility, and the cadet/senior room-pairing warning, `CADET_CADRE` is grouped in too — see `CADET_TYPES` in `SyncRZ.gs`, the single shared definition of "any cadet type" for those rules.
 
 Note: `Visitor` is **not** a possible value here — visitors never appear in `Registrations` at all; they exist solely in `VisitorLog`.
 
@@ -86,14 +86,14 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 | NewStatus | string | `Present` / `Pending` / `Away` / `Departed` / `Cancelled` / `O-Flight` |
 | ChangedBy | string | Worker/staff name |
 
-- **`O-Flight`** is specific to the three student-cadet subtypes (`STUDENT_CADET` / `ES_CADET` / `STEM_CADET`) — temporarily away on an orientation flight. Excluded from the ratio numerator while active, same treatment as `Away`.
+- **`O-Flight`** applies to any cadet type — `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE` — temporarily away on an orientation flight. Senior members are never O-Flight eligible. Excluded from the ratio numerator while active, same treatment as `Away`.
 - Before a student cadet's first check-in, their implicit status is `Pending` — no row is needed for that; absence of any `StatusLog` row for a CAPID **is** "Pending."
 
 **Current status for any CAPID** = the `NewStatus` of their most recent row in this log. Never cache this elsewhere — always compute live.
 
 **Idempotency rule:** don't write a duplicate row for the exact same transition submitted twice in immediate succession (e.g., a double-tap of "mark Present"). Legitimate repeated transitions across the day (Present → Away → Present, or Present → O-Flight → Present) are normal and each gets its own row.
 
-**Concurrency note:** volume here is mixed, not uniformly low. The initial student-cadet `Present` transition rides along with the already-hardened, high-concurrency check-in write (Workflow #1 in `CLAUDE.md`). Cadre/senior transitions remain low-volume as originally scoped. `O-Flight` transitions for student cadets throughout the day are a newer, less predictable pattern — don't assume low volume by default; verify during the concurrency test pass.
+**Concurrency note:** volume here is mixed, not uniformly low. The initial student-cadet `Present` transition rides along with the already-hardened, high-concurrency check-in write (Workflow #1 in `CLAUDE.md`). Senior transitions remain low-volume as originally scoped. `O-Flight` transitions for any cadet type (student subtypes and cadre) throughout the day are a newer, less predictable pattern — don't assume low volume by default; verify during the concurrency test pass.
 
 **"Excessive Away" report** (build whenever convenient, not blocking initial launch): for each CAPID, find their most recent `→ Away` transition; if there's no subsequent `Away →` transition within 12 hours, flag it. Pure query over this log — no new tracking mechanism needed.
 

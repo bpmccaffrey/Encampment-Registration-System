@@ -146,6 +146,12 @@
     STUDENT_CADET: 'Student Cadet', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet',
     CADET_CADRE: 'Cadet Cadre', SENIOR_MEMBER: 'Senior Member'
   };
+  // O-Flight applies to all cadet types (student subtypes + cadre) — only Senior
+  // Member is excluded, since seniors are never O-Flight eligible. Cadet Cadre is
+  // listed explicitly here (not folded into a silent total) for accountability.
+  var TYPES_BY_STATUS = {
+    'O-Flight': ['STUDENT_CADET', 'ES_CADET', 'STEM_CADET', 'CADET_CADRE']
+  };
 
   var refreshTimer = null;
 
@@ -213,7 +219,8 @@
     var grid = document.getElementById('statusGrid');
     grid.innerHTML = STATUS_ORDER.map(function(status) {
       var bucket = statuses[status] || { TOTAL: 0, byType: {} };
-      var rows = TYPE_ORDER.map(function(t) {
+      var types = TYPES_BY_STATUS[status] || TYPE_ORDER;
+      var rows = types.map(function(t) {
         return '<div class="type-row"><span class="type-name">' + esc(TYPE_LABELS[t]) + '</span>'
           + '<span class="type-count">' + (bucket.byType[t] || 0) + '</span></div>';
       }).join('');
