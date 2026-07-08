@@ -17,7 +17,7 @@ Key: `RegistrantsCAPID` (confirmed unique, non-blank across the full sample expo
 | CAPID | `RegistrantsCAPID` | Primary key |
 | Rank | `Rank` | |
 | NameLast / NameFirst / NameMiddle | `NameLast` / `NameFirst` / `NameMiddle` | |
-| Unit | `Unit` | Preserve as string (leading zeros) |
+| Unit | `Region` + `Wing` + `Unit` (concatenated) | **Computed at sync time**, not a direct copy — RZ exports these as three separate columns (e.g. `Region=NER`, `Wing=MA`, `Unit=002`); joined with dashes into `NER-MA-002`. The numeric `Unit` part is zero-padded to 3 digits defensively (Sheets conversion can drop leading zeros if the cell reads as numeric). |
 | Gender | `Gender` | Authoritative source for the room/gender mismatch check |
 | MbrType | `MbrType` | CADET / SENIOR — sanity-check only, not authoritative for type |
 | SubEvents | `SubEvents` | **Authoritative source for Attendee Type** (see below) |
