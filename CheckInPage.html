@@ -37,6 +37,25 @@
     }
     #workerName.missing { border-color: #ff6b6b; }
 
+    /* ── Page nav ── */
+    .page-nav {
+      background: #002266;
+      padding: 6px 18px;
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      font-size: 12px;
+    }
+    .page-nav a {
+      color: #cdd8f0;
+      text-decoration: none;
+      padding: 5px 10px;
+      border-radius: 4px;
+      white-space: nowrap;
+    }
+    .page-nav a:hover { background: rgba(255,255,255,0.12); color: #fff; }
+    .page-nav a.current { background: rgba(255,255,255,0.18); color: #fff; font-weight: bold; cursor: default; }
+
     /* ── Main ── */
     main {
       max-width: 760px;
@@ -174,6 +193,14 @@
     <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
   </div>
 </header>
+
+<nav class="page-nav">
+  <a href="?page=home" target="_top">Home</a>
+  <a href="?page=checkin" target="_top" class="current">Check-In</a>
+  <a href="?page=roster" target="_top">Status Roster</a>
+  <a href="?page=assignments" target="_top">Assignments</a>
+  <a href="?page=visitors" target="_top">Visitors</a>
+</nav>
 
 <main>
   <div id="loadMsg">Loading roster&hellip;</div>

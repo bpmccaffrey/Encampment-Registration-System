@@ -58,7 +58,7 @@ function processRZUpload(filename, base64Data) {
     tempFileId = DriveApp.createFile(blob).getId();
 
     var converted = Drive.Files.copy(
-      { title: '_enc_sync_tmp_' + Date.now(), mimeType: 'application/vnd.google-apps.spreadsheet' },
+      { name: '_enc_sync_tmp_' + Date.now(), mimeType: 'application/vnd.google-apps.spreadsheet' },
       tempFileId
     );
     convertedId = converted.id;

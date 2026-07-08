@@ -23,7 +23,7 @@ These steps were completed when the project was first wired up. Documented here 
 
 1. **Created the master Google Sheet** in the `mawg.cap.gov` Google Workspace domain.
 2. **Created the Apps Script project** bound to that Sheet (Extensions → Apps Script), then updated `.clasp.json` with the real `scriptId` from the project URL.
-3. **Enabled the Drive API** in the Apps Script editor (Services → Drive API v2). This is required for the xlsx→Google Sheets conversion in `SyncRZ.gs`. Note: the `appsscript.json` manifest does **not** list this service — it is managed directly in the Apps Script editor UI, not via the manifest file.
+3. **Enabled the Drive API** in the Apps Script editor (Services → Drive API v3). This is required for the xlsx→Google Sheets conversion in `SyncRZ.gs`. It's declared in `appsscript.json` under `enabledAdvancedServices`.
 4. **Renamed `SyncRZ.html` → `SyncRZDialog.html`** and updated the reference in `showSyncDialog()` accordingly. Clasp treats filenames without their extension as identifiers, so `SyncRZ.gs` and `SyncRZ.html` collide. **Convention going forward: HTML dialog files always get a `Dialog` suffix** (e.g., `CheckInDialog.html`, `StatusDialog.html`) to avoid this collision with their paired `.gs` file.
 5. **Verified the first RZ sync**: uploaded a real sanitized RZ export, confirmed rows landed in the `Registrations` tab with correct `AttendeeType` values and a `Sync Log` entry.
 
@@ -162,6 +162,7 @@ The customer anticipated multiple separate RZ export files (e.g., one per sub-ev
 
 - Match rows across files/syncs by `RegistrantsCAPID` (confirmed clean: zero duplicates, zero blanks in the sample).
 - Map columns **by header name**, not fixed index (the existing `SyncEventReport.gs` already does this correctly — carry the pattern forward; do *not* regress to fixed 0-based indices like the older conference tool's `Code.gs` did).
+- **`Unit` is the one field that isn't a straight header-name copy**: RZ exports `Region`, `Wing`, and `Unit` as three separate columns (e.g. `NER`, `MA`, `002`). `SyncRZ.gs` concatenates them at sync time into `Region-Wing-Unit` (e.g. `NER-MA-002`) for `Registrations.Unit`, zero-padding the unit number defensively in case the xlsx→Sheets conversion drops leading zeros. See `SCHEMA.md` for the exact rule.
 - Tag every row with `SourceFile` and `LastSyncedDate` for auditability — if a CAPID's `SubEvents` value changes between two sync runs (implying a type change), log a warning rather than silently overwriting.
 - Standard update rule: new CAPID → append; existing CAPID with changed data → update in place; identical data → skip. (Same behavior as the prior sync tool — no change needed to that core logic.)
 
@@ -236,8 +237,9 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 3. ✅ Status roster (all attendee types) — `StatusRoster.gs` + `StatusRosterPage.html`. 6-state, append-only `StatusLog`, live ratio-compliance display, 30-second ratio auto-refresh.
 4. ✅ Flight/room assignment screen — `Assignments.gs` + `AssignmentsPage.html`. Independent fields, cadet/senior hard block (re-validated inside lock), gender-mismatch and occupancy warnings, name/CAPID/unit/gender confirmation display, room conflict scan.
 5. ✅ Visitor check-in/out — `Visitors.gs` + `VisitorsPage.html`. Random V+5-digit ID generated inside lock, idempotent check-out.
-6. ⏸️ Forms/prerequisites gate — **blocked on customer decision**, implement once resolved.
-7. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
+6. ✅ Landing page — `LandingPage.html`, routed at `?page=home`. How-to overview + links to all screens; links use `target="_top"` to break out of the HtmlService sandbox iframe (a plain relative href would otherwise navigate inside the iframe instead of the actual web app URL). Cross-page `<nav class="page-nav">` bar (same `target="_top"` pattern, current page marked via a `.current` class) was added to `CheckInPage.html`, `StatusRosterPage.html`, `AssignmentsPage.html`, and `VisitorsPage.html` so staff can jump directly between screens without going back through the landing page.
+7. ⏸️ Forms/prerequisites gate — **blocked on customer decision**, implement once resolved.
+8. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
 
 ### Web App URL Routing
 

@@ -35,6 +35,7 @@ Assignments.gs        — Flight/room assignment server functions
 AssignmentsPage.html  — Assignment UI
 Visitors.gs           — Visitor check-in/out server functions
 VisitorsPage.html     — Visitor UI
+LandingPage.html      — Landing page (how-to + links to all screens), routed at ?page=home
 appsscript.json       — Apps Script manifest
 SCHEMA.md             — Full column-level schema for all 8 sheet tabs
 CLAUDE.md             — Architecture decisions and design rationale
