@@ -71,7 +71,7 @@ function getAssignmentPageData() {
 // Loads Registrations and Assignments once to perform all three checks, all
 // warning-only — staff can override any of them and proceed:
 //   1. Cadet/senior room separation — warning only (e.g. a senior parent rooming with their cadet)
-//   2. Room occupancy cap (>4) — warning only
+//   2. Room occupancy cap (>2 — 2 bunks per room) — warning only
 //   3. Gender/room config mismatch — warning only
 // Returns a plain object with no Date objects.
 
@@ -155,9 +155,9 @@ function checkAssignment(capid, building, room) {
     }
 
     // ── 2. Occupancy warning ──────────────────────────────────────────────────
-    if (roomOccupants.length >= 4) {
+    if (roomOccupants.length >= 2) {
       result.occupancyWarning = building + ' / Room ' + room + ' already has ' +
-        roomOccupants.length + ' people assigned (maximum: 4).';
+        roomOccupants.length + ' people assigned (maximum: 2 bunks per room).';
     }
 
     // ── 3. Gender mismatch warning ────────────────────────────────────────────

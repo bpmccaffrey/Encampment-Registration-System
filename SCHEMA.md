@@ -139,7 +139,7 @@ One row per CAPID who has any assignment. Editable pre-event and day-of by cadet
 
 - **Blank `Building`/`Room` is a normal, expected state** for many senior members — never display or treat this as missing/error data.
 - `Flight`, `Building`, and `Room` are **independently set** — no formula connects them to each other or to `AttendeeType`.
-- **No building/room capacity or availability modeling** — explicitly out of scope, with one bounded exception: a simple 4-person-per-room headcount cap (see below). All room-assignment checks below (gender, occupancy, cadet/senior pairing) are warning-only — none of them block a save.
+- **No building/room capacity or availability modeling** — explicitly out of scope, with one bounded exception: a simple 2-person-per-room headcount cap, i.e. 2 bunks per room (see below). All room-assignment checks below (gender, occupancy, cadet/senior pairing) are warning-only — none of them block a save.
 
 ### Gender mismatch check (warning-only, applied at save time)
 
@@ -147,7 +147,7 @@ Look up `Building` + `Room` in `RoomGenderConfig`. If found and `AllowedGender` 
 
 ### Room occupancy check (warning-only, applied at save time)
 
-Count existing `Assignments` rows sharing the same `Building` + `Room`. Maximum of **4 people per room** — a simple headcount, not full capacity/availability modeling (which remains out of scope). Count is type-agnostic: a cadet cadre leader placed in a room counts the same as a student cadet toward that room's 4. Assigning a 5th (or further) person triggers a neutral warning ("Room X currently has 4 people assigned. Confirm adding another?") — **never blocks the save**, same override philosophy as the gender check. Runs independently of, and in addition to, the gender check.
+Count existing `Assignments` rows sharing the same `Building` + `Room`. Maximum of **2 people per room** (2 bunks per room) — a simple headcount, not full capacity/availability modeling (which remains out of scope). Count is type-agnostic: a cadet cadre leader placed in a room counts the same as a student cadet toward that room's 2. Assigning a 3rd (or further) person triggers a neutral warning ("Room X already has 2 people assigned (maximum: 2 bunks per room). Confirm adding another?") — **never blocks the save**, same override philosophy as the gender check. Runs independently of, and in addition to, the gender check.
 
 ### Cadet/Senior room pairing check (warning-only, applied at save time)
 
@@ -188,4 +188,4 @@ Same design as the existing `SyncEventReport.gs`: `Sync Log` records timestamp/a
 - No `DayOf_Payments` — no money changes hands at this event.
 - No `DayOf_WalkIns` — no day-of registration; every attendee (except visitors) is pre-registered via RZ.
 - No bunk-level room data — building + room number only.
-- No full building/room capacity or availability modeling (the one exception: a simple 4-person-per-room headcount warning — see `Assignments`).
+- No full building/room capacity or availability modeling (the one exception: a simple 2-person-per-room headcount warning, i.e. 2 bunks per room — see `Assignments`).

@@ -72,6 +72,7 @@ function getCheckInPageData() {
         nameLast:           String(regData[r][regColMap['NameLast']]            || ''),
         nameFirst:          String(regData[r][regColMap['NameFirst']]           || ''),
         unit:               String(regData[r][regColMap['Unit']]                || ''),
+        attendeeType:       String(regData[r][typeIdx]                          || '').trim(),
         registrationStatus: String(regData[r][regColMap['RegistrationStatus']] || ''),
         flight:             assign.flight,
         building:           assign.building,

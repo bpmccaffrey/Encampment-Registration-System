@@ -95,6 +95,19 @@
     .r-status { font-size: 13px; white-space: nowrap; }
     .r-in  { color: #1a7f3c; font-weight: bold; }
     .r-out { color: #adb5bd; }
+
+    /* Event/type badge — which sub-event a cadet is attending */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .t-STUDENT_CADET { background: #cfe2ff; color: #084298; }
+    .t-ES_CADET      { background: #cff4fc; color: #055160; }
+    .t-STEM_CADET    { background: #ffe5d0; color: #7a3b00; }
     #noResults { padding: 16px 14px; color: #6c757d; }
 
     /* ── Selected cadet panel ── */
@@ -203,7 +216,10 @@
     <div id="resultsList"></div>
 
     <div id="selectedPanel" style="display:none">
-      <h2 id="selName"></h2>
+      <div style="display:flex; align-items:center; gap:12px; flex-wrap:wrap; margin-bottom:14px;">
+        <h2 id="selName" style="margin-bottom:0"></h2>
+        <span class="badge" id="fEventBadge"></span>
+      </div>
       <div class="field-grid">
         <div><div class="f-label">CAPID</div><div class="f-value" id="fCapid"></div></div>
         <div><div class="f-label">Unit</div><div class="f-value" id="fUnit"></div></div>
@@ -226,6 +242,7 @@
   var checkedInCAPIDs = {};
   var selectedCadet   = null;
   var searchTimer     = null;
+  var EVENT_LABELS = { STUDENT_CADET: 'Student Cadet', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet' };
   var autoResetTimer  = null;
 
   // ── Page load ──────────────────────────────────────────────────────────────
@@ -302,6 +319,7 @@
       return '<div class="result-row' + sel + '" tabindex="0" data-capid="' + esc(c.capid) + '" '
         + 'onclick="selectCadet(\'' + c.capid + '\')" onkeydown="onResultKey(event,\'' + c.capid + '\')">'
         + '<span class="r-name">' + esc(c.nameLast) + ', ' + esc(c.nameFirst) + '</span>'
+        + '<span class="badge t-' + c.attendeeType + '">' + esc(EVENT_LABELS[c.attendeeType] || c.attendeeType) + '</span>'
         + '<span class="r-meta">CAPID&nbsp;' + esc(c.capid) + ' &middot; Unit&nbsp;' + esc(c.unit) + '</span>'
         + '<span class="r-status ' + (isIn ? 'r-in' : 'r-out') + '">'
         + (isIn ? '&#10003;&nbsp;' + esc(checkedInCAPIDs[c.capid]) : '&mdash;') + '</span>'
@@ -341,6 +359,9 @@
     var isIn = c.capid in checkedInCAPIDs;
 
     document.getElementById('selName').textContent = c.nameFirst + ' ' + c.nameLast;
+    var eventBadge = document.getElementById('fEventBadge');
+    eventBadge.textContent = EVENT_LABELS[c.attendeeType] || c.attendeeType;
+    eventBadge.className   = 'badge t-' + c.attendeeType;
     setField('fCapid',     c.capid,              false);
     setField('fUnit',      c.unit,               false);
     setField('fRegStatus', c.registrationStatus, false);

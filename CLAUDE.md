@@ -76,6 +76,7 @@ Five attendee types total — five separate `SubEvents` values now map to five d
 
 ### 1. Student Cadet Check-In (high concurrency)
 - Covers all three student-cadet subtypes identically — Student Cadet, ES Cadet, and STEM Cadet all check in through this same screen/flow (`STUDENT_CADET_TYPES` in `SyncRZ.gs`); only the recorded `AttendeeType` label differs.
+- **Since the three subtypes share one screen, the UI shows which event each cadet is there to attend** — a colored badge (same `t-STUDENT_CADET`/`t-ES_CADET`/`t-STEM_CADET` badge classes used on Status Roster/Assignments) appears both in the search-results row and next to the name in the selected-cadet panel, so a worker can't mistake which sub-event a cadet registered for.
 - The only flow with real concurrency pressure: **5–7 simultaneous stations**, ~250 people over ~2 hours, clustered in bursts.
 - Search by name/CAPID/unit → display record (including flight/room assignment) → mark checked in. No forms/prerequisites gate — see Resolved Decision below.
 - **Must be idempotent**: check for an existing check-in row for that CAPID before writing, regardless of how the request arrived (double-click, retry after timeout, lock-queue replay).
@@ -117,8 +118,8 @@ Five attendee types total — five separate `SubEvents` values now map to five d
 - **Confirmation display requirement**: before any assignment save, show Full Name, CAPID, Unit, and RZ Gender together, prominently, in one glance. This catches both a wrong-person-selected mistake (e.g., sibling mix-ups where names are similar) and a gender/room mismatch — one screen, one glance, two failure modes covered.
 
 #### Room Occupancy Check (warning-only, not a hard block)
-- **Maximum 4 people per `Building` + `Room`** — a simple headcount against existing `Assignments` rows for that exact Building+Room combination, not full capacity/availability modeling (that remains out of scope). Count includes anyone assigned to the room regardless of attendee type — a cadet cadre leader placed in a room counts toward that room's 4, same as a student cadet would.
-- If assigning a 5th (or further) person to an already-full room, show a neutral warning ("Room 201 currently has 4 people assigned. Confirm adding another?") — **warning only, never a block**, consistent with the gender check and the customer's explicit preference for manual override over system-enforced rules.
+- **Maximum 2 people per `Building` + `Room`** (2 bunks per room) — a simple headcount against existing `Assignments` rows for that exact Building+Room combination, not full capacity/availability modeling (that remains out of scope). Count includes anyone assigned to the room regardless of attendee type — a cadet cadre leader placed in a room counts toward that room's 2, same as a student cadet would.
+- If assigning a 3rd (or further) person to an already-full room, show a neutral warning ("Room 201 already has 2 people assigned (maximum: 2 bunks per room). Confirm adding another?") — **warning only, never a block**, consistent with the gender check and the customer's explicit preference for manual override over system-enforced rules.
 - Runs independently of the other room checks — all can fire on the same save if applicable.
 
 #### Cadet/Senior Room Pairing Check (warning-only, not a hard block)
