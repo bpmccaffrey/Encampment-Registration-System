@@ -618,14 +618,10 @@
       return;
     }
 
-    if (result.cadetSeniorBlock) {
-      vArea.innerHTML = '<div class="v-block"><strong>&#128683; Cannot save:</strong> ' +
-        esc(result.cadetSeniorBlockMsg) + '</div>';
-      document.getElementById('confirmBtn').disabled = true;
-      return;
-    }
-
     var html = '';
+    if (result.cadetSeniorWarning) {
+      html += '<div class="v-warn"><strong>&#9888; Cadet/senior room:</strong> ' + esc(result.cadetSeniorWarning) + '</div>';
+    }
     if (result.occupancyWarning) {
       html += '<div class="v-warn"><strong>&#9888; Occupancy:</strong> ' + esc(result.occupancyWarning) + '</div>';
     }

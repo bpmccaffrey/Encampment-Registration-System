@@ -91,7 +91,7 @@ clasp push
 
 - **All writes use `LockService.getScriptLock()`** — every write path is idempotent.
 - **`StatusLog` is append-only** — never overwrite a status row; current status = most recent row per CAPID.
-- **Cadet/senior room separation is the only hard block** — all other validations (gender mismatch, occupancy) are warn-and-proceed.
+- **All room-assignment validations are warn-and-proceed** — gender mismatch, occupancy cap, and cadet/senior room pairing (e.g. a senior parent rooming with their own cadet) can all be overridden by staff. There is no hard-block validation anywhere in this project.
 - **Never return a `Date` object through `google.script.run`** — convert to string first or the entire response silently becomes null.
 - **Never nest `google.script.run` calls** inside a `.withSuccessHandler` — combine related operations into one server-side function instead.
 - **Cross-page nav links must be built from `ScriptApp.getService().getUrl()`**, not a relative href — the visible `.../exec` URL is an outer wrapper frame; content actually renders in a nested cross-origin iframe, so relative links resolve against the wrong document even with `target="_top"`.

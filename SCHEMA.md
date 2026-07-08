@@ -48,7 +48,7 @@ Key: `RegistrantsCAPID` (confirmed unique, non-blank across the full sample expo
 | `Senior Members Only` | `SENIOR_MEMBER` |
 | *(anything else / unrecognized)* | Flag for manual review — do not guess |
 
-Five distinct `AttendeeType` values total. `STUDENT_CADET`, `ES_CADET`, and `STEM_CADET` are separate registration events and are totaled separately throughout the UI, but behave identically for every rule that groups by "cadet vs. senior" (check-in eligibility, O-Flight eligibility, ratio numerator, room-separation hard block) — see `STUDENT_CADET_TYPES` / `CADET_TYPES` in `SyncRZ.gs`, the single shared definition of that grouping.
+Five distinct `AttendeeType` values total. `STUDENT_CADET`, `ES_CADET`, and `STEM_CADET` are separate registration events and are totaled separately throughout the UI, but behave identically for every rule that groups by "cadet vs. senior" (check-in eligibility, O-Flight eligibility, ratio numerator, cadet/senior room-pairing warning) — see `STUDENT_CADET_TYPES` / `CADET_TYPES` in `SyncRZ.gs`, the single shared definition of that grouping.
 
 Note: `Visitor` is **not** a possible value here — visitors never appear in `Registrations` at all; they exist solely in `VisitorLog`.
 
@@ -139,7 +139,7 @@ One row per CAPID who has any assignment. Editable pre-event and day-of by cadet
 
 - **Blank `Building`/`Room` is a normal, expected state** for many senior members — never display or treat this as missing/error data.
 - `Flight`, `Building`, and `Room` are **independently set** — no formula connects them to each other or to `AttendeeType`.
-- **No building/room capacity or availability modeling** — explicitly out of scope, with one bounded exception: a simple 4-person-per-room headcount cap (see below).
+- **No building/room capacity or availability modeling** — explicitly out of scope, with one bounded exception: a simple 4-person-per-room headcount cap (see below). All room-assignment checks below (gender, occupancy, cadet/senior pairing) are warning-only — none of them block a save.
 
 ### Gender mismatch check (warning-only, applied at save time)
 
@@ -149,13 +149,13 @@ Look up `Building` + `Room` in `RoomGenderConfig`. If found and `AllowedGender` 
 
 Count existing `Assignments` rows sharing the same `Building` + `Room`. Maximum of **4 people per room** — a simple headcount, not full capacity/availability modeling (which remains out of scope). Count is type-agnostic: a cadet cadre leader placed in a room counts the same as a student cadet toward that room's 4. Assigning a 5th (or further) person triggers a neutral warning ("Room X currently has 4 people assigned. Confirm adding another?") — **never blocks the save**, same override philosophy as the gender check. Runs independently of, and in addition to, the gender check.
 
-### Cadet/Senior room separation — HARD BLOCK, no override
+### Cadet/Senior room pairing check (warning-only, applied at save time)
 
-**Senior members must never be assigned to the same room as any cadet type** (student cadet or cadet cadre). "Cadet" here means any cadet member of the CAP organization — CAP cadet protection policy applies to all cadets regardless of age or student/cadre status, so both types are treated identically. This is the **one validation in the entire project with no override path** — everything else above is warn-and-proceed by design.
+**Formerly a hard block with no override; changed to warning-only** — senior member parents legitimately room with their own cadet children at this event, so a system-enforced block didn't match that real-world case.
 
-- At save time: if the target `Building`+`Room` already contains an occupant of the opposite category (senior vs. any cadet type), **reject the save outright**. State the conflict plainly in the error; the only resolution is reassigning the room, not confirming past a warning.
-- Takes precedence over the gender and occupancy checks — a save that would violate this rule is rejected regardless of what those checks would otherwise say.
-- **Backup detection report**: periodically scan `Assignments` for any `Building`+`Room` combination mixing a senior member with a cadet-type occupant, to catch anything that predates this rule or entered before the block was implemented. This is a detection query, not a second enforcement mechanism — the save-time block is the actual enforcement. Same pattern as the "excessive Away" report in `StatusLog`.
+- At save time: if the target `Building`+`Room` already contains an occupant of the opposite category (senior vs. any cadet type — `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE`), show a neutral warning ("Room X already contains a cadet/senior member, [Name]. Confirm this pairing is intentional (e.g. a parent rooming with their own cadet).") — **never blocks the save**, same override philosophy as the gender and occupancy checks.
+- Runs independently of, and in addition to, the gender and occupancy checks — all three can fire on the same save.
+- **Room conflict scan**: periodically scan `Assignments` for any `Building`+`Room` combination mixing a senior member with a cadet-type occupant, so staff can review all such pairings at once. No longer "catching violations" — just a convenience for spotting every cadet/senior room together, intentional or not. Same pattern as the "excessive Away" report in `StatusLog`.
 
 ### Confirmation display (required before every save)
 

@@ -68,8 +68,9 @@ function getAssignmentPageData() {
 // ── Validate an assignment (no write) ─────────────────────────────────────────
 //
 // Called from the client when the confirmation modal opens, before any save.
-// Loads Registrations and Assignments once to perform all three checks:
-//   1. Cadet/senior room separation — hard block, takes precedence
+// Loads Registrations and Assignments once to perform all three checks, all
+// warning-only — staff can override any of them and proceed:
+//   1. Cadet/senior room separation — warning only (e.g. a senior parent rooming with their cadet)
 //   2. Room occupancy cap (>4) — warning only
 //   3. Gender/room config mismatch — warning only
 // Returns a plain object with no Date objects.
@@ -81,8 +82,7 @@ function checkAssignment(capid, building, room) {
 
   var result = {
     success:             true,
-    cadetSeniorBlock:    false,
-    cadetSeniorBlockMsg: '',
+    cadetSeniorWarning:  null,
     occupancyWarning:    null,
     genderWarning:       null
   };
@@ -136,7 +136,8 @@ function checkAssignment(capid, building, room) {
       }
     }
 
-    // ── 1. Cadet/senior separation (hard block — check first, takes precedence) ──
+    // ── 1. Cadet/senior separation (warning only — e.g. a senior parent rooming ──
+    //      with their own cadet is legitimate; staff can confirm and proceed) ────
     var isCadet  = CADET_TYPES.indexOf(person.attendeeType) !== -1;
     var isSenior = person.attendeeType === 'SENIOR_MEMBER';
 
@@ -145,13 +146,11 @@ function checkAssignment(capid, building, room) {
       var occIsCadet = CADET_TYPES.indexOf(occ.type) !== -1;
       var occIsSenior = occ.type === 'SENIOR_MEMBER';
       if ((isSenior && occIsCadet) || (isCadet && occIsSenior)) {
-        result.cadetSeniorBlock    = true;
-        result.cadetSeniorBlockMsg =
+        result.cadetSeniorWarning =
           building + ' / Room ' + room + ' already contains ' +
-          (occIsCadet ? 'cadet' : 'senior member') + ' ' + occ.name + '. ' +
-          'CAP cadet protection policy prohibits senior members and cadets sharing a room. ' +
-          'This assignment cannot be saved — resolve by reassigning the room.';
-        return result; // No further checks once hard-blocked.
+          (occIsCadet ? 'a cadet' : 'a senior member') + ', ' + occ.name + '. ' +
+          'Confirm this pairing is intentional (e.g. a parent rooming with their own cadet).';
+        break; // One warning is enough — still fall through to the other checks below.
       }
     }
 
@@ -205,12 +204,12 @@ function saveAssignment(capid, flight, building, room, workerName) {
   }
 
   try {
-    // Re-validate cadet/senior rule inside the lock so a concurrent save cannot
-    // slip in between the client-side check and this write.
+    // Re-validate inside the lock in case the room/registrant data changed between
+    // the client-side check and this write. All checks are warning-only — staff
+    // already saw and confirmed any warnings before reaching this save.
     if (building && room) {
       var check = checkAssignment(capid, building, room);
-      if (!check.success)          return { success: false, error: check.error };
-      if (check.cadetSeniorBlock)  return { success: false, error: check.cadetSeniorBlockMsg };
+      if (!check.success) return { success: false, error: check.error };
     }
 
     var now         = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
@@ -243,9 +242,12 @@ function saveAssignment(capid, flight, building, room, workerName) {
 
 // ── Room conflict scan ────────────────────────────────────────────────────────
 //
-// Backup detection report: finds any Building+Room that contains both a
-// senior member and a cadet (of either type). Catches data that predates the
-// point-of-entry block or slipped through a bug. Called from the UI on demand.
+// Review report: finds any Building+Room that contains both a senior member
+// and a cadet (of either type), so staff can double-check each pairing is
+// intentional (e.g. a parent rooming with their own cadet). The cadet/senior
+// rule is warning-only at point of entry, not a block — this scan is a
+// convenience for spotting all such rooms at once, not a violation report.
+// Called from the UI on demand.
 
 function scanRoomConflicts() {
   try {
