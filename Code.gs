@@ -9,29 +9,34 @@ function onOpen() {
     .addToUi();
 }
 
+// Uses createTemplateFromFile().evaluate() (not createHtmlOutputFromFile) so each
+// page's <?= appUrl ?> scriptlet can inject the real deployed web app URL at render
+// time — a relative href like "?page=roster" resolves against the sandboxed
+// googleusercontent.com iframe the content actually loads in, not the visible
+// .../exec URL, so cross-page nav links silently break without this.
 function doGet(e) {
   var page = (e && e.parameter && e.parameter.page) || 'checkin';
   if (page === 'home') {
-    return HtmlService.createHtmlOutputFromFile('LandingPage')
+    return HtmlService.createTemplateFromFile('LandingPage').evaluate()
       .setTitle('MAWG Encampment 2026')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
   }
   if (page === 'roster') {
-    return HtmlService.createHtmlOutputFromFile('StatusRosterPage')
+    return HtmlService.createTemplateFromFile('StatusRosterPage').evaluate()
       .setTitle('MAWG Encampment 2026 — Status Roster')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
   }
   if (page === 'assignments') {
-    return HtmlService.createHtmlOutputFromFile('AssignmentsPage')
+    return HtmlService.createTemplateFromFile('AssignmentsPage').evaluate()
       .setTitle('MAWG Encampment 2026 — Assignments')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
   }
   if (page === 'visitors') {
-    return HtmlService.createHtmlOutputFromFile('VisitorsPage')
+    return HtmlService.createTemplateFromFile('VisitorsPage').evaluate()
       .setTitle('MAWG Encampment 2026 — Visitor Check-In')
       .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
   }
-  return HtmlService.createHtmlOutputFromFile('CheckInPage')
+  return HtmlService.createTemplateFromFile('CheckInPage').evaluate()
     .setTitle('MAWG Encampment 2026 — Check-In')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1.0');
 }

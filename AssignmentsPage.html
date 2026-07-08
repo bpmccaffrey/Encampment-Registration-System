@@ -333,21 +333,22 @@
   </style>
 </head>
 <body>
+<? var appUrl = ScriptApp.getService().getUrl(); ?>
 
 <header>
   <h1>MAWG Encampment 2026 &mdash; Flight &amp; Room Assignments</h1>
   <div class="worker-wrap">
-    <label for="workerName">Worker:</label>
-    <input id="workerName" type="text" placeholder="Your name" autocomplete="off">
+    <label for="workerName">Worker CAPID:</label>
+    <input id="workerName" type="text" placeholder="Your CAPID" autocomplete="off">
   </div>
 </header>
 
 <nav class="page-nav">
-  <a href="?page=home" target="_top">Home</a>
-  <a href="?page=checkin" target="_top">Check-In</a>
-  <a href="?page=roster" target="_top">Status Roster</a>
-  <a href="?page=assignments" target="_top" class="current">Assignments</a>
-  <a href="?page=visitors" target="_top">Visitors</a>
+  <a href="<?= appUrl ?>?page=home" target="_top">Home</a>
+  <a href="<?= appUrl ?>?page=checkin" target="_top">Check-In</a>
+  <a href="<?= appUrl ?>?page=roster" target="_top">Status Roster</a>
+  <a href="<?= appUrl ?>?page=assignments" target="_top" class="current">Assignments</a>
+  <a href="<?= appUrl ?>?page=visitors" target="_top">Visitors</a>
 </nav>
 
 <div id="filters" style="display:none">
@@ -654,7 +655,7 @@
     if (!workerName) {
       document.getElementById('workerName').classList.add('missing');
       document.getElementById('workerName').focus();
-      showModalBanner('Enter your worker name at the top of the page first.', 'error');
+      showModalBanner('Enter your CAPID at the top of the page first.', 'error');
       return;
     }
     document.getElementById('workerName').classList.remove('missing');
