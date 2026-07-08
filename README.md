@@ -93,6 +93,7 @@ clasp push
 ## Key Design Rules (short version)
 
 - **All writes use `LockService.getScriptLock()`** — every write path is idempotent.
+- **No manually-typed worker field anywhere** — every write is attributed automatically using `Session.getActiveUser().getEmail()` (the accessing user's Google account, per the execute-as-user deployment mode). Each page shows a read-only "Signed in as" indicator; there's nothing for staff to type or get wrong.
 - **`StatusLog` is append-only** — never overwrite a status row; current status = most recent row per CAPID.
 - **All room-assignment validations are warn-and-proceed** — gender mismatch, occupancy cap, and cadet/senior room pairing (e.g. a senior parent rooming with their own cadet) can all be overridden by staff. There is no hard-block validation anywhere in this project.
 - **Never return a `Date` object through `google.script.run`** — convert to string first or the entire response silently becomes null.
