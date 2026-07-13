@@ -24,6 +24,8 @@ No install required — this is just a web page.
 3. Each page shows a **"Signed in as ..."** line near the top — that's the identity that gets recorded on everything you check in, change, or assign. There's no name field to fill in yourself.
 4. Bookmark the specific screen you'll be using at your station (see the table above for URLs), or start from `?page=home` and use the nav bar to jump between screens.
 
+For how to keep attendee status current across the week (Away, O-Flight, Departed, Cancelled), see the [Worker Guide](WORKER_GUIDE.md).
+
 ## Tech Stack
 
 - **Runtime:** Google Apps Script (V8), bound to a Google Sheet
