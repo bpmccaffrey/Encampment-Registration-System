@@ -12,8 +12,8 @@ to all attendee types — student cadets, cadet cadre, and senior members.
 | Status | Meaning | Applies to |
 |---|---|---|
 | **Pending** | Registered but not yet arrived. This is the default state — no action is required to set it, and it has no corresponding button. It simply describes anyone with no status change on record yet. | All |
-| **Present** | Currently on-site. Set automatically when a student cadet is checked in; set manually for everyone else, and for a cadet returning from Away or O-Flight. | All |
-| **Away** | Off-site temporarily, expected to return. Used for any reason — a religious service, a medical appointment, a family visit, a senior commuting home overnight, or a multi-day absence. The reason is not recorded; only the status. | All |
+| **Present** | Present for duty with their unit at encampment. This includes being with their unit away from the main body — at the O-course, an ES bivouac, or a STEM trip — as long as they're under their flight's accountability; that's still Present, not Away. Set automatically when a student cadet is checked in; set manually for everyone else, and for anyone returning from Away or O-Flight. | All |
+| **Away** | Away from encampment — not under their flight's accountability at an encampment activity. Used for any reason — a religious service, a medical appointment, a family visit, a senior commuting home overnight, or a multi-day absence. The reason is not recorded; only the status. | All |
 | **O-Flight** | On an orientation flight sortie. | Cadet types only (Student, ES, and STEM Cadet, and Cadet Cadre). Not available for senior members, who are not O-Flight eligible. |
 | **Departed** | Has left the encampment and is not expected to return. The reason is not recorded. | All |
 | **Cancelled** | Registered but not attending. | All |
@@ -80,6 +80,7 @@ across all attendee types, for the duration of the encampment.
 | Situation | Status to set |
 |---|---|
 | Cadet departs for an orientation flight | **O-Flight** |
+| An ES or STEM flight is off-site at a bivouac, trip, or the O-course with their own flight leadership | No change needed — remains **Present**; they're under their flight's accountability even though they're away from the main body |
 | Attendee returns from Away or O-Flight | **Present** |
 | Attendee leaves temporarily and is expected back later the same day | **Away** |
 | Attendee leaves for the day and is expected back a later day | **Away** |

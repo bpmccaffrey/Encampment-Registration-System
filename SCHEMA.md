@@ -87,6 +87,7 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 | ChangedBy | string | Google account email of whoever made the change — captured automatically server-side via `Session.getActiveUser().getEmail()`, not typed by staff |
 
 - **`O-Flight`** applies to any cadet type — `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE` — temporarily away on an orientation flight. Senior members are never O-Flight eligible. Excluded from the ratio numerator while active, same treatment as `Away`.
+- **`Present` vs. `Away` distinguishes flight accountability, not location relative to the main encampment site.** `Present` = present for duty with their unit, including an ES or STEM flight off-site at a bivouac, trip, or the O-course under their own flight leadership — still accounted for, still `Present`. `Away` = away from encampment, not under a flight's accountability at an encampment activity.
 - Before a student cadet's first check-in, their implicit status is `Pending` — no row is needed for that; absence of any `StatusLog` row for a CAPID **is** "Pending."
 
 **Current status for any CAPID** = the `NewStatus` of their most recent row in this log. Never cache this elsewhere — always compute live.
