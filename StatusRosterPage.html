@@ -520,7 +520,9 @@
         + '>' + s + '</button>';
     }).join('');
 
-    document.getElementById('panelConfirmBtn').disabled = true;
+    var confirmBtn = document.getElementById('panelConfirmBtn');
+    confirmBtn.disabled    = true;
+    confirmBtn.textContent = 'Confirm change'; // in case a prior in-flight write left this as "Saving…"
     document.getElementById('panelHint').textContent = 'Select a status above';
     hidePanelBanner();
     document.getElementById('changePanel').style.display = 'block';
@@ -545,11 +547,22 @@
   }
 
   // ── Confirm status change ─────────────────────────────────────────────────
+  //
+  // capid/status are captured into locals here and threaded through to the
+  // callbacks below instead of re-reading selectedCapid/pendingStatus from
+  // them — those globals can change if the user clicks a different row while
+  // this write is still in flight, which previously caused the response to
+  // be applied to whoever was selected when it *returned*, not who it was
+  // actually written for.
+
   function confirmChange() {
     if (!pendingStatus) {
       showPanelBanner('Select a target status first.', 'error');
       return;
     }
+
+    var capid  = selectedCapid;
+    var status = pendingStatus;
 
     var btn = document.getElementById('panelConfirmBtn');
     btn.disabled    = true;
@@ -557,29 +570,31 @@
     hidePanelBanner();
 
     google.script.run
-      .withSuccessHandler(onChangeDone)
-      .withFailureHandler(onChangeError)
-      .changeStatus(selectedCapid, pendingStatus);
+      .withSuccessHandler(function(result) { onChangeDone(result, capid); })
+      .withFailureHandler(function(err)    { onChangeError(err, capid); })
+      .changeStatus(capid, status);
   }
 
-  function onChangeDone(result) {
-    var btn = document.getElementById('panelConfirmBtn');
-    btn.textContent = 'Confirm change';
+  function onChangeDone(result, capid) {
+    // The write itself already landed against the correct CAPID regardless of
+    // what's selected now — only the panel-specific UI (button/banner/re-open)
+    // needs to be skipped if the user has since moved on to someone else.
+    var stillSelected = capid === selectedCapid;
+    var btn = stillSelected ? document.getElementById('panelConfirmBtn') : null;
+    if (btn) btn.textContent = 'Confirm change';
 
     if (!result.success) {
-      btn.disabled = false;
-      showPanelBanner(result.error, 'error');
+      if (btn) { btn.disabled = false; showPanelBanner(result.error, 'error'); }
       return;
     }
 
     if (result.alreadyInState) {
-      btn.disabled = false;
-      showPanelBanner('Already ' + result.status + ' — no change recorded.', 'warning');
+      if (btn) { btn.disabled = false; showPanelBanner('Already ' + result.status + ' — no change recorded.', 'warning'); }
       return;
     }
 
     // Update local roster data so the table re-renders correctly
-    var person = allRoster.find(function(p) { return p.capid === selectedCapid; });
+    var person = allRoster.find(function(p) { return p.capid === capid; });
     if (person) {
       person.currentStatus  = result.newStatus;
       person.lastChange     = result.timestamp.slice(11, 16);
@@ -604,16 +619,19 @@
       ok:             seniors === 0 ? cadets === 0 : localRatio <= 12
     });
 
+    if (!stillSelected) return;
+
     showPanelBanner('✓ Changed to ' + result.newStatus + ' at ' + result.timestamp, 'success');
 
     // Re-open the panel for this person with updated status so another change is easy
     setTimeout(function() {
-      selectPerson(selectedCapid);
+      selectPerson(capid);
       hidePanelBanner();
     }, 1800);
   }
 
-  function onChangeError(err) {
+  function onChangeError(err, capid) {
+    if (capid !== selectedCapid) return; // user has since selected someone else
     var btn = document.getElementById('panelConfirmBtn');
     btn.disabled    = false;
     btn.textContent = 'Confirm change';
