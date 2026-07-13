@@ -145,10 +145,15 @@
     <ol>
       <li><strong>Before the event:</strong> Use <em>Encampment &rarr; Sync RZ Export&hellip;</em> in the spreadsheet menu to import the Registration Zone export into the master roster. Re-sync whenever RZ data changes.</li>
       <li><strong>Day of — arrival:</strong> Staff cadets at <strong>Check-In</strong> stations search for each student cadet by name, CAPID, or unit and tap <em>Check In</em>. This records arrival and sets their status to Present automatically.</li>
-      <li><strong>Ratio monitoring:</strong> One or two staff keep the <strong>Status Roster</strong> open and update status as people leave the formation area, go on O-Flights, depart early, or return. The live cadet:senior ratio is always visible at the top.</li>
+      <li><strong>Checked in the wrong person?</strong> Open <strong>Status Roster</strong>, set that registrant's status back to <em>Pending</em>, then check in the correct registrant on the Check-In screen.</li>
+      <li><strong>Ratio monitoring:</strong> A1/A3 staff keep the <strong>Status Roster</strong> open throughout the week and update status as people leave the formation area, go on O-Flights, depart early, or return. The live cadet:senior ratio is always visible at the top.</li>
       <li><strong>Visitors:</strong> Any walk-in visitor (no CAPID) is handled on the <strong>Visitor</strong> screen &mdash; check them in to get a Visitor ID, check them out when they leave.</li>
-      <li><strong>Assignments:</strong> Staff set flight, building, and room assignments on the <strong>Assignments</strong> screen before or during the event. Changes take effect immediately.</li>
+      <li><strong>Assignments:</strong> Staff set flight, building, and room assignments on the <strong>Assignments</strong> screen before or during the event. Changes take effect immediately. Rooms are capped at 2 people; going over triggers a warning, not a block.</li>
     </ol>
+    <p style="margin: 14px 0 0; font-size: 13px; color: #495057;">
+      For the full guide to maintaining attendee status across the week &mdash; status definitions, who's responsible for what, and troubleshooting &mdash; see the
+      <a href="https://github.com/bpmccaffrey/Encampment-Registration-System/blob/main/WORKER_GUIDE.md" target="_blank" rel="noopener">Worker Guide</a>.
+    </p>
   </div>
 
   <!-- Screen cards -->
@@ -182,7 +187,7 @@
       <div class="card-icon">&#127968;</div>
       <div class="card-who">Cadre &amp; Senior Staff</div>
       <p class="card-title">Flight &amp; Room Assignments</p>
-      <p class="card-desc">Set and edit flight, building, and room for any attendee. Warns on gender/room mismatches, room overcrowding, and cadet/senior room pairings (e.g. confirm a parent is intentionally rooming with their own cadet).</p>
+      <p class="card-desc">Set and edit flight, building, and room for any attendee. Warns on gender/room mismatches, room overcrowding (max 2 per room), and cadet/senior room pairings (e.g. confirm a parent is intentionally rooming with their own cadet).</p>
       <a class="card-link" href="<?= appUrl ?>?page=assignments" target="_top">Open Assignments &rarr;</a>
     </div>
 
