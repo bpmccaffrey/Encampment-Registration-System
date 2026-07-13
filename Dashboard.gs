@@ -16,6 +16,7 @@ const DASHBOARD_STATUSES = ['Present', 'Pending', 'Away', 'O-Flight'];
 // are expected to be much shorter than a multi-hour Away.
 const OFLIGHT_EXCESSIVE_HOURS = 4;
 const AWAY_EXCESSIVE_HOURS    = 14;
+const VISITOR_STALE_HOURS     = 8;
 
 function getDashboardData() {
   try {
@@ -84,7 +85,7 @@ function getDashboardData() {
       return (b.hours * 60 + b.minutes) - (a.hours * 60 + a.minutes);
     });
 
-    var visitorsOnSite = countVisitorsOnSite_(ss);
+    var visitors = scanVisitorLog_(ss, now);
 
     var ratio, ok;
     if (seniorsPresent === 0) {
@@ -99,7 +100,8 @@ function getDashboardData() {
       ratio:          { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok },
       statuses:       statuses,
       excessive:      excessive,
-      visitorsOnSite: visitorsOnSite
+      visitorsOnSite: visitors.onSite,
+      staleVisitors:  visitors.stale
     };
 
   } catch (e) {
@@ -107,21 +109,44 @@ function getDashboardData() {
   }
 }
 
-// Counts VisitorLog rows with no CheckOutTimestamp — visitors currently on
-// site. Reuses tsToString_ (Visitors.gs) for the same Date-or-string handling
-// used at check-in/out, so a blank checkout reads the same way everywhere.
-function countVisitorsOnSite_(ss) {
-  var sheet = ss.getSheetByName(VISITOR_LOG_SHEET);
-  if (!sheet || sheet.getLastRow() <= 1) return 0;
+// Scans VisitorLog once for both the on-site count and anyone checked in for
+// longer than VISITOR_STALE_HOURS with no checkout. Reuses tsToString_
+// (Visitors.gs) for the same Date-or-string handling used at check-in/out,
+// and parseLogTimestamp_ (StatusRoster.gs) for the elapsed-time math — both
+// already shared, and VisitorLog timestamps are written the same way
+// StatusLog's are.
+function scanVisitorLog_(ss, now) {
+  var result = { onSite: 0, stale: [] };
+  var sheet  = ss.getSheetByName(VISITOR_LOG_SHEET);
+  if (!sheet || sheet.getLastRow() <= 1) return result;
 
   var data   = sheet.getDataRange().getValues();
   var colMap = buildColMap_(data[0]);
-  var count  = 0;
 
   for (var r = 1; r < data.length; r++) {
     var vid = String(data[r][colMap['VisitorID']] || '').trim();
     if (!vid) continue;
-    if (!tsToString_(data[r][colMap['CheckOutTimestamp']])) count++;
+    if (tsToString_(data[r][colMap['CheckOutTimestamp']])) continue; // already checked out
+
+    result.onSite++;
+
+    var checkedInAt = parseLogTimestamp_(data[r][colMap['CheckInTimestamp']]);
+    if (!checkedInAt) continue;
+    var elapsedMs = now.getTime() - checkedInAt.getTime();
+    if (elapsedMs < VISITOR_STALE_HOURS * 3600000) continue;
+
+    result.stale.push({
+      visitorId: vid,
+      name:      String(data[r][colMap['Name']]           || ''),
+      worker:    String(data[r][colMap['CheckInWorker']]  || ''),
+      hours:     Math.floor(elapsedMs / 3600000),
+      minutes:   Math.floor((elapsedMs % 3600000) / 60000)
+    });
   }
-  return count;
+
+  result.stale.sort(function(a, b) {
+    return (b.hours * 60 + b.minutes) - (a.hours * 60 + a.minutes);
+  });
+
+  return result;
 }

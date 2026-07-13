@@ -122,6 +122,8 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 
 Confirmed scope: **no** escort, organization, or purpose fields — name + in/out timestamp + worker is sufficient.
 
+**Stale-visitor warning** (implemented — see `CLAUDE.md` Build Order item 7): on the Dashboard, any open (not-yet-checked-out) row whose `CheckInTimestamp` is more than `VISITOR_STALE_HOURS` (8 hours, hardcoded) in the past is flagged by name, Visitor ID, check-in worker, and elapsed time — same warning-block pattern as the Excessive Away/O-Flight block, computed live on every load/refresh, no cached state.
+
 ---
 
 ## `Assignments` (Flight + Room/Building — independent fields, low concurrency)

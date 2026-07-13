@@ -82,15 +82,15 @@
     /* ── Load / error messages ── */
     #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
 
-    /* ── Excessive Away / O-Flight block ── */
-    #excessiveBlock {
+    /* ── Excessive Away / O-Flight block, and Stale Visitors (same shape) ── */
+    #excessiveBlock, #staleVisitorsBlock {
       margin: 0 18px 18px;
       background: #fff8ec;
       border: 1px solid #ffca7a;
       border-radius: 8px;
       padding: 16px 20px;
     }
-    #excessiveBlock h2 {
+    #excessiveBlock h2, #staleVisitorsBlock h2 {
       margin: 0 0 10px;
       font-size: 14px;
       color: #7a3b00;
@@ -192,6 +192,8 @@
 
 <div id="excessiveBlock" style="display:none"></div>
 
+<div id="staleVisitorsBlock" style="display:none"></div>
+
 <div id="statusGrid" style="display:none"></div>
 
 <script>
@@ -229,6 +231,7 @@
     renderCards(data.statuses);
     renderExcessive(data.excessive);
     renderVisitorStat(data.visitorsOnSite);
+    renderStaleVisitors(data.staleVisitors);
 
     // Auto-refresh every 30 s — matches the Status Roster ratio refresh cadence.
     clearInterval(refreshTimer);
@@ -248,6 +251,7 @@
         renderCards(data.statuses);
         renderExcessive(data.excessive);
         renderVisitorStat(data.visitorsOnSite);
+        renderStaleVisitors(data.staleVisitors);
       })
       .withFailureHandler(function() {}) // silent on refresh failure
       .getDashboardData();
@@ -258,6 +262,27 @@
   function renderVisitorStat(count) {
     document.getElementById('visitorStat').textContent =
       count + (count === 1 ? ' visitor' : ' visitors') + ' on site';
+  }
+
+  // Visitors checked in over VISITOR_STALE_HOURS (8h) with no checkout yet —
+  // threshold is hardcoded server-side in Dashboard.gs.
+  function renderStaleVisitors(list) {
+    var block = document.getElementById('staleVisitorsBlock');
+    if (!list || !list.length) {
+      block.style.display = 'none';
+      block.innerHTML = '';
+      return;
+    }
+    var rows = list.map(function(v) {
+      var duration = v.hours + 'h ' + v.minutes + 'm';
+      return '<div class="excessive-row">'
+        + '<span class="excessive-name">' + esc(v.name) + '</span>'
+        + '<span class="excessive-meta">' + esc(v.visitorId) + ' &middot; checked in by ' + esc(v.worker) + '</span>'
+        + '<span class="excessive-duration">' + duration + '</span>'
+        + '</div>';
+    }).join('');
+    block.innerHTML = '<h2>&#9888; Visitors On Site &gt; 8h (' + list.length + ')</h2>' + rows;
+    block.style.display = 'block';
   }
 
   // ── Ratio ──────────────────────────────────────────────────────────────────
