@@ -75,7 +75,7 @@ Append-only. One row per check-in event. **This is the physical-arrival record o
 
 ## `StatusLog` (all attendee types — student cadets, cadet cadre, senior members — append-only, mixed concurrency)
 
-Append-only. **Never overwrite a status in place** — every transition is a new row. This is what makes both the live ratio calculation and the "excessive Away" report trustworthy. **This is the single source of truth for current status for every attendee type**, including student cadets — `DayOf_CheckIns` records arrival only, it does not independently determine current status.
+Append-only. **Never overwrite a status in place** — every transition is a new row. This is what makes both the live ratio calculation and the "excessive Away"/"excessive O-Flight" report trustworthy. **This is the single source of truth for current status for every attendee type**, including student cadets — `DayOf_CheckIns` records arrival only, it does not independently determine current status.
 
 | Column | Type | Notes |
 |---|---|---|
@@ -95,7 +95,7 @@ Append-only. **Never overwrite a status in place** — every transition is a new
 
 **Concurrency note:** volume here is mixed, not uniformly low. The initial student-cadet `Present` transition rides along with the already-hardened, high-concurrency check-in write (Workflow #1 in `CLAUDE.md`). Senior transitions remain low-volume as originally scoped. `O-Flight` transitions for any cadet type (student subtypes and cadre) throughout the day are a newer, less predictable pattern — don't assume low volume by default; verify during the concurrency test pass.
 
-**"Excessive Away" report** (build whenever convenient, not blocking initial launch): for each CAPID, find their most recent `→ Away` transition; if there's no subsequent `Away →` transition within 12 hours, flag it. Pure query over this log — no new tracking mechanism needed.
+**"Excessive Away"/"Excessive O-Flight" report** (build whenever convenient, not blocking initial launch): for each CAPID, find their most recent `→ Away` or `→ O-Flight` transition; if there's no subsequent return transition within the configured threshold, flag it. `Away` and `O-Flight` likely need separate thresholds — O-Flight returns are typically much shorter than a multi-hour Away. The threshold(s) are staff-configurable via a value in the Sheet, not hardcoded, and the report is visible to all users of the tool. Pure query over this log — no new tracking mechanism needed. See `CLAUDE.md` → Build Order item 10 for the remaining open decision (where the report itself lives, and correspondingly where the threshold value is stored/edited).
 
 ---
 
@@ -155,7 +155,7 @@ Count existing `Assignments` rows sharing the same `Building` + `Room`. Maximum 
 
 - At save time: if the target `Building`+`Room` already contains an occupant of the opposite category (senior vs. any cadet type — `STUDENT_CADET` / `ES_CADET` / `STEM_CADET` / `CADET_CADRE`), show a neutral warning ("Room X already contains a cadet/senior member, [Name]. Confirm this pairing is intentional (e.g. a parent rooming with their own cadet).") — **never blocks the save**, same override philosophy as the gender and occupancy checks.
 - Runs independently of, and in addition to, the gender and occupancy checks — all three can fire on the same save.
-- **Room conflict scan**: periodically scan `Assignments` for any `Building`+`Room` combination mixing a senior member with a cadet-type occupant, so staff can review all such pairings at once. No longer "catching violations" — just a convenience for spotting every cadet/senior room together, intentional or not. Same pattern as the "excessive Away" report in `StatusLog`.
+- **Room conflict scan**: periodically scan `Assignments` for any `Building`+`Room` combination mixing a senior member with a cadet-type occupant, so staff can review all such pairings at once. No longer "catching violations" — just a convenience for spotting every cadet/senior room together, intentional or not. Same pattern as the "excessive Away"/"excessive O-Flight" report in `StatusLog`.
 
 ### Confirmation display (required before every save)
 
