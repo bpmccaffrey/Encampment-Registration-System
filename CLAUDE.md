@@ -35,7 +35,7 @@ These steps were completed when the project was first wired up. Documented here 
 - **Google Workspace domain:** mawg.cap.gov
 - **Event:** MAWG Encampment, 25 Jul 2026
 - **Registration system:** CAP Registration Zone (NHQ-operated), export type `AttendancePrerequisite`
-- **Scale:** ~220 registrants total; peak check-in load is student cadets only, expected in bursts across **5–7 simultaneous check-in stations** over roughly 2 hours
+- **Scale:** ~220 registrants total; peak check-in load is student cadets only, expected in bursts over roughly 2 hours. The system was designed and built for up to **5–7 simultaneous check-in stations**, but the actual expected scope for this event is **2–3 simultaneous stations** — comfortably within that design headroom.
 - **Prior project this builds on:** an April 2026 conference check-in tool (see git history / prior repo if applicable) — several hard-won lessons from that build are carried forward below. That tool also had a `SyncEventReport.gs` for RZ→Sheet merging, which this project's sync logic descends from.
 
 ---
@@ -77,7 +77,7 @@ Five attendee types total — five separate `SubEvents` values now map to five d
 ### 1. Student Cadet Check-In (high concurrency)
 - Covers all three student-cadet subtypes identically — Student Cadet, ES Cadet, and STEM Cadet all check in through this same screen/flow (`STUDENT_CADET_TYPES` in `SyncRZ.gs`); only the recorded `AttendeeType` label differs.
 - **Since the three subtypes share one screen, the UI shows which event each cadet is there to attend** — a colored badge (same `t-STUDENT_CADET`/`t-ES_CADET`/`t-STEM_CADET` badge classes used on Status Roster/Assignments) appears both in the search-results row and next to the name in the selected-cadet panel, so a worker can't mistake which sub-event a cadet registered for.
-- The only flow with real concurrency pressure: **5–7 simultaneous stations**, ~250 people over ~2 hours, clustered in bursts.
+- The only flow with real concurrency pressure: ~250 people over ~2 hours, clustered in bursts. Designed for up to **5–7 simultaneous stations**; **2–3 are actually expected** for this event.
 - Search by name/CAPID/unit → display record (including flight/room assignment) → mark checked in. No forms/prerequisites gate — see Resolved Decision below.
 - **Must be idempotent**: check for an existing check-in row for that CAPID before writing, regardless of how the request arrived (double-click, retry after timeout, lock-queue replay).
 - **Must use `LockService.getScriptLock()`** around the write, with a short critical section and a sane timeout (e.g. `tryLock(10000)`), and a clear "still recording, please wait" UI state rather than a silent hang.
@@ -178,7 +178,7 @@ The customer anticipated multiple separate RZ export files (e.g., one per sub-ev
 
 Applied consistently across all four write-paths in this project:
 
-1. **Student cadet check-in** (highest priority — 5–7 concurrent stations): check for an existing check-in row before writing; wrap the write in `LockService`; disable the button while in flight.
+1. **Student cadet check-in** (highest priority — designed for up to 5–7 concurrent stations, 2–3 actually expected): check for an existing check-in row before writing; wrap the write in `LockService`; disable the button while in flight.
 2. **Status change (any attendee type)**: don't write a duplicate log row for the exact same transition submitted twice in immediate succession — but *do* allow legitimate repeated transitions over the course of a day (Present→Away→Present, or Present→O-Flight→Present for a cadet, is normal, not a duplicate).
 3. **Visitor check-in/out**: match check-out to the correct open row, don't create orphaned duplicate check-ins for the same visitor.
 4. **Room/flight assignment edits**: lower urgency (small trusted group, no time pressure), but the same "check current state before writing" principle still applies. All three room-assignment validations (gender mismatch, room occupancy cap, cadet/senior pairing) are warn-and-proceed — see Workflow #4 below. There is currently no hard-block validation anywhere in this project.
@@ -215,7 +215,7 @@ See `SCHEMA.md` for full column-level detail. Sheets/tabs in the merged project:
 | Tab | Written by | Concurrency | Notes |
 |---|---|---|---|
 | `Registrations` | RZ sync only | Low (batch sync) | Source of truth for roster + type + assignments read context |
-| `DayOf_CheckIns` | Check-in app | **High** (5–7 stations) | Student cadets only |
+| `DayOf_CheckIns` | Check-in app | **High** (designed for 5–7 stations, 2–3 expected) | Student cadets only |
 | `StatusLog` | Status roster screen + check-in flow (combined write) | Mixed — low for cadre/senior and mid-day cadet transitions; rides along with the high-concurrency flow for initial cadet `Present` | Append-only, 6-state, **all attendee types** |
 | `VisitorLog` | Visitor screen | Low | No CAPID; name-keyed |
 | `Assignments` | Assignment screen | Low | Flight, Building, Room — independent fields |
@@ -248,7 +248,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 6. ✅ Landing page — `LandingPage.html`, routed at `?page=home`. How-to overview + links to all screens. Cross-page `<nav class="page-nav">` bar (current page marked via a `.current` class) was also added to `CheckInPage.html`, `StatusRosterPage.html`, `AssignmentsPage.html`, and `VisitorsPage.html` so staff can jump directly between screens without going back through the landing page. **Nav links are built from `ScriptApp.getService().getUrl()`, not a relative href** — see the platform-gotcha note below; `target="_top"` alone is not sufficient here.
 7. ✅ Status dashboard — `Dashboard.gs` + `DashboardPage.html`, routed at `?page=dashboard`. Read-only, no worker login, no writes — safe to leave open on a shared display. Live cadet:senior ratio plus Present/Pending/Away/O-Flight totals broken down by attendee type; 30-second auto-refresh, same cadence as the Status Roster ratio bar. Departed/Cancelled intentionally not tracked here (by request — only the four listed statuses). The O-Flight card lists all four cadet types (Student/ES/STEM Cadet + Cadet Cadre) — Cadet Cadre is explicitly broken out, not folded silently into a total, so a cadre member on an O-Flight is individually visible for accountability. Senior Member is the only type omitted from that card (never O-Flight eligible). Also shows a **visitors-on-site count** next to the ratio bar (open `VisitorLog` rows with no `CheckOutTimestamp`) — displayed as a separate stat, not folded into the ratio, since visitors are excluded from ratio compliance entirely (see Ratio Compliance below). A second warning block, styled and structured like the Excessive Away/O-Flight block, flags any of those on-site visitors checked in longer than `VISITOR_STALE_HOURS` (8 hours, hardcoded) with no checkout yet — name, Visitor ID, check-in worker, and elapsed time. Both the on-site count and the stale list come from a single scan of `VisitorLog` (`scanVisitorLog_()` in `Dashboard.gs`), reusing `tsToString_` (`Visitors.gs`) and `parseLogTimestamp_` (`StatusRoster.gs`) — the same shared helpers the Excessive Away/O-Flight block uses, since `VisitorLog` timestamps are written the same way `StatusLog`'s are.
 8. ❌ Forms/prerequisites gate — **will not be implemented** (customer decision). RZ prerequisite fields still sync into `Registrations` as informational data but are never read by check-in.
-9. ⬜ Concurrency test pass — simulate 5–7 simultaneous stations against a realistic dummy roster before trusting this for the real event.
+9. ⬜ Concurrency test pass — the system was designed and built for up to 5–7 simultaneous stations, but only **2–3 simultaneous stations** are actually expected for this event. Simulate at least the expected 2–3 against a realistic dummy roster before trusting this for the real event; testing up to the original 5–7 design target is optional extra headroom, not required to sign off.
 10. ✅ "Excessive Away"/"Excessive O-Flight" block — `Dashboard.gs` + `DashboardPage.html`. Flags any CAPID whose current status is `Away` or `O-Flight` and whose most recent `StatusLog` transition is older than the threshold: **O-Flight > 4 hours**, **Away > 14 hours** (`OFLIGHT_EXCESSIVE_HOURS` / `AWAY_EXCESSIVE_HOURS` in `Dashboard.gs`). Thresholds are hardcoded constants, not Sheet-configurable — simplicity was chosen over runtime configurability since changing them is a rare, low-stakes code edit. Lives on the Dashboard (not Status Roster or a standalone page) as a full-width block below the ratio bar, shown only when non-empty, listing name/CAPID/unit/type/status/elapsed-time per person — visible to anyone viewing the shared display, no access restriction, consistent with the earlier decision to keep this visible to all tool users. Refreshes on the same 30-second cadence as the rest of the Dashboard. Elapsed time is computed server-side from `StatusLog`'s raw Timestamp cell via the new `parseLogTimestamp_()` helper in `StatusRoster.gs` (handles both Sheets-auto-converted Date cells and the original formatted string, anchored to the script's timezone via `Utilities.parseDate` — never parsed with a bare `new Date(string)`, which is timezone-ambiguous) — only the computed hours/minutes are returned to the client, never a raw Date (see the Date-object gotcha below).
 
 ### Web App URL Routing
@@ -273,7 +273,7 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 - [ ] Protected ranges configured and tested against execute-as-user model with a real (non-owner) worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
 - [x] Forms/prerequisites gate — decided: will not be implemented (see Resolved Decision above)
-- [ ] Concurrency test passed at 5–7 simulated simultaneous stations
+- [ ] Concurrency test passed at 2–3 simulated simultaneous stations (the expected scope; designed for up to 5–7)
 - [ ] Deployed as Web App, **New version**, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments` before go-live
 - [ ] Post-event: remove each worker's individual Share access (or remove all workers from the Google Group, if that method was used) to revoke access

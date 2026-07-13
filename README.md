@@ -128,7 +128,7 @@ Full architecture documentation, concurrency notes, and open decisions are in `C
 - [ ] Protected ranges configured and tested with a non-owner worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
 - [x] Forms/prerequisites gate — decided: will not be implemented
-- [ ] Concurrency test completed at 5–7 simultaneous simulated stations
+- [ ] Concurrency test completed at 2–3 simultaneous simulated stations (the expected scope; designed for up to 5–7)
 - [ ] Deployed as Web App, New version, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments`
 - [ ] Post-event: remove each worker's individual Share access (or remove all workers from the Google Group, if that method was used)
