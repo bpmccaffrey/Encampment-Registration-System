@@ -11,6 +11,12 @@
 
 const DASHBOARD_STATUSES = ['Present', 'Pending', 'Away', 'O-Flight'];
 
+// Excessive-duration thresholds, hardcoded per customer decision (not
+// Sheet-configurable — see CLAUDE.md Build Order item 10). O-Flight sorties
+// are expected to be much shorter than a multi-hour Away.
+const OFLIGHT_EXCESSIVE_HOURS = 4;
+const AWAY_EXCESSIVE_HOURS    = 14;
+
 function getDashboardData() {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -33,14 +39,17 @@ function getDashboardData() {
     });
 
     var cadetsPresent = 0, seniorsPresent = 0;
+    var now = new Date();
+    var excessive = [];
 
     for (var r = 1; r < regData.length; r++) {
       var capid = String(regData[r][regColMap[CAPID_COL]]      || '').trim();
       var type  = String(regData[r][regColMap['AttendeeType']] || '').trim();
       if (!capid || !type) continue;
 
-      var status = (statusMap[capid] && statusMap[capid].status) || 'Pending';
-      var bucket  = statuses[status];
+      var entry  = statusMap[capid];
+      var status = (entry && entry.status) || 'Pending';
+      var bucket = statuses[status];
       if (!bucket) continue; // Departed/Cancelled — not tracked on this dashboard
 
       bucket.TOTAL++;
@@ -50,7 +59,30 @@ function getDashboardData() {
         if (CADET_TYPES.indexOf(type) !== -1) cadetsPresent++;
         else if (type === 'SENIOR_MEMBER')    seniorsPresent++;
       }
+
+      if (status === 'Away' || status === 'O-Flight') {
+        var threshold = status === 'O-Flight' ? OFLIGHT_EXCESSIVE_HOURS : AWAY_EXCESSIVE_HOURS;
+        var changedAt = parseLogTimestamp_(entry.lastChangeRaw);
+        if (changedAt) {
+          var elapsedMs = now.getTime() - changedAt.getTime();
+          if (elapsedMs >= threshold * 3600000) {
+            excessive.push({
+              capid:        capid,
+              name:         String(regData[r][regColMap['NameLast']] || '') + ', ' + String(regData[r][regColMap['NameFirst']] || ''),
+              unit:         String(regData[r][regColMap['Unit']] || ''),
+              attendeeType: type,
+              status:       status,
+              hours:        Math.floor(elapsedMs / 3600000),
+              minutes:      Math.floor((elapsedMs % 3600000) / 60000)
+            });
+          }
+        }
+      }
     }
+
+    excessive.sort(function(a, b) {
+      return (b.hours * 60 + b.minutes) - (a.hours * 60 + a.minutes);
+    });
 
     var ratio, ok;
     if (seniorsPresent === 0) {
@@ -62,8 +94,9 @@ function getDashboardData() {
     }
 
     return {
-      ratio:    { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok },
-      statuses: statuses
+      ratio:     { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok },
+      statuses:  statuses,
+      excessive: excessive
     };
 
   } catch (e) {

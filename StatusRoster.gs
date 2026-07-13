@@ -128,9 +128,12 @@ function changeStatus(capid, newStatus) {
 
 // ── Private helpers ───────────────────────────────────────────────────────────
 
-// Scans StatusLog once and returns CAPID → { status, lastChange (HH:mm), lastChangedBy }.
+// Scans StatusLog once and returns CAPID → { status, lastChange (HH:mm), lastChangedBy, lastChangeRaw }.
 // StatusLog is append-only in chronological order, so scanning forward and
 // overwriting the map entry on each match gives the most-recent row for each CAPID.
+// lastChangeRaw holds the unformatted cell value (Date or string) for callers
+// that need to compute elapsed time — see parseLogTimestamp_. Never send it to
+// the client as-is; a raw Date silently nulls the entire google.script.run response.
 function buildStatusMap_(ss) {
   var map     = {};
   var slSheet = ss.getSheetByName(STATUSLOG_SHEET);
@@ -148,10 +151,26 @@ function buildStatusMap_(ss) {
       lastChange:    ts instanceof Date
                        ? Utilities.formatDate(ts, Session.getScriptTimeZone(), 'HH:mm')
                        : String(ts || '').slice(11, 16),
-      lastChangedBy: String(data[r][colMap['ChangedBy']] || '')
+      lastChangedBy: String(data[r][colMap['ChangedBy']] || ''),
+      lastChangeRaw: ts
     };
   }
   return map;
+}
+
+// Converts a StatusLog Timestamp cell (Date, if Sheets auto-recognized it, or the
+// original 'yyyy-MM-dd HH:mm:ss' string otherwise) into a real Date, correctly
+// anchored to the script's timezone either way. Returns null if unparseable —
+// callers should skip elapsed-time calculations rather than guess.
+function parseLogTimestamp_(ts) {
+  if (ts instanceof Date) return ts;
+  var s = String(ts || '').trim();
+  if (!s) return null;
+  try {
+    return Utilities.parseDate(s, Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
+  } catch (e) {
+    return null;
+  }
 }
 
 // Returns the current status for a CAPID by scanning StatusLog (called inside

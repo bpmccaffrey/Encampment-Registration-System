@@ -74,6 +74,50 @@
     /* ── Load / error messages ── */
     #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
 
+    /* ── Excessive Away / O-Flight block ── */
+    #excessiveBlock {
+      margin: 0 18px 18px;
+      background: #fff8ec;
+      border: 1px solid #ffca7a;
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+    #excessiveBlock h2 {
+      margin: 0 0 10px;
+      font-size: 14px;
+      color: #7a3b00;
+    }
+    .excessive-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      padding: 6px 0;
+      border-bottom: 1px solid #ffe5c2;
+    }
+    .excessive-row:last-child { border-bottom: none; }
+    .excessive-name { font-weight: bold; flex: 1; min-width: 140px; }
+    .excessive-meta { color: #6c757d; }
+    .excessive-duration { font-weight: bold; color: #7a3b00; margin-left: auto; }
+
+    /* Badges — same palette as Status Roster / Check-In / Assignments */
+    .badge {
+      display: inline-block;
+      padding: 2px 9px;
+      border-radius: 12px;
+      font-size: 12px;
+      font-weight: bold;
+      white-space: nowrap;
+    }
+    .s-Away          { background: #fff3cd; color: #664d03; }
+    .s-O-Flight      { background: #cfe2ff; color: #084298; }
+    .t-STUDENT_CADET { background: #cfe2ff; color: #084298; }
+    .t-ES_CADET      { background: #cff4fc; color: #055160; }
+    .t-STEM_CADET    { background: #ffe5d0; color: #7a3b00; }
+    .t-CADET_CADRE   { background: #e9d8fd; color: #4a1d96; }
+    .t-SENIOR_MEMBER { background: #fff3cd; color: #664d03; }
+
     /* ── Status cards ── */
     #statusGrid {
       display: grid;
@@ -137,6 +181,8 @@
 
 <div id="loadMsg">Loading dashboard&hellip;</div>
 
+<div id="excessiveBlock" style="display:none"></div>
+
 <div id="statusGrid" style="display:none"></div>
 
 <script>
@@ -172,6 +218,7 @@
 
     renderRatio(data.ratio);
     renderCards(data.statuses);
+    renderExcessive(data.excessive);
 
     // Auto-refresh every 30 s — matches the Status Roster ratio refresh cadence.
     clearInterval(refreshTimer);
@@ -189,6 +236,7 @@
         if (data.error) return; // keep showing last-known-good data on a transient failure
         renderRatio(data.ratio);
         renderCards(data.statuses);
+        renderExcessive(data.excessive);
       })
       .withFailureHandler(function() {}) // silent on refresh failure
       .getDashboardData();
@@ -230,6 +278,30 @@
         + '<div class="type-breakdown">' + rows + '</div>'
         + '</div>';
     }).join('');
+  }
+
+  // ── Excessive Away / O-Flight ─────────────────────────────────────────────
+  // O-Flight > 4h or Away > 14h with no return transition. Thresholds are
+  // hardcoded server-side (Dashboard.gs) — see CLAUDE.md Build Order item 10.
+  function renderExcessive(list) {
+    var block = document.getElementById('excessiveBlock');
+    if (!list || !list.length) {
+      block.style.display = 'none';
+      block.innerHTML = '';
+      return;
+    }
+    var rows = list.map(function(p) {
+      var duration = p.hours + 'h ' + p.minutes + 'm';
+      return '<div class="excessive-row">'
+        + '<span class="excessive-name">' + esc(p.name) + '</span>'
+        + '<span class="excessive-meta">' + esc(p.capid) + ' &middot; ' + esc(p.unit) + '</span>'
+        + '<span class="badge t-' + p.attendeeType + '">' + esc(TYPE_LABELS[p.attendeeType] || p.attendeeType) + '</span>'
+        + '<span class="badge s-' + p.status + '">' + esc(p.status) + '</span>'
+        + '<span class="excessive-duration">' + duration + '</span>'
+        + '</div>';
+    }).join('');
+    block.innerHTML = '<h2>&#9888; Excessive Away / O-Flight (' + list.length + ')</h2>' + rows;
+    block.style.display = 'block';
   }
 
   // ── Utilities ──────────────────────────────────────────────────────────────
