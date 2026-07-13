@@ -196,7 +196,7 @@ Applied consistently across all four write-paths in this project:
 ## Access Control
 
 - **Execute as: the accessing user** (confirmed choice for this event) — each check-in worker authorizes the script individually the first time they open the URL, and needs **Edit access to the master Sheet** for their writes to succeed.
-- **Share via a Google Group** (e.g., `mawg-encampment-checkin@` or similar), not individual emails — revocation after the event is then one action (remove from group), not N.
+- **Primary method: add each worker's individual Google account directly via the Sheet's Share dialog.** A Google Group (e.g., `mawg-encampment-checkin@`) remains available as an alternate method when adding a large, stable roster of workers at once is more convenient — revocation via group removal is one action instead of N — but individual sharing is the default so access matches exactly who was actually granted it, worker by worker.
 - **Worker attribution is fully automatic** — there is no manually-typed worker name/CAPID field anywhere in the app. Every write function (`checkInCadet`, `changeStatus`, `saveAssignment`, `checkInVisitor`, `checkOutVisitor`) calls the shared `getActiveUserEmail_()` helper in `Code.gs` (`Session.getActiveUser().getEmail()`) and stores that Google account email in the relevant `WorkerName`/`ChangedBy`/`UpdatedBy`/`CheckInWorker`/`CheckOutWorker` column. This depends entirely on the execute-as-user deployment mode above — if that ever changes, this attribution breaks silently (the email would resolve to the script owner, not the actual worker). Each page shows a small read-only "Signed in as" indicator (via the client-callable `getCurrentUserEmail()`) so staff can see what identity is being recorded, but there's nothing for them to type or get wrong.
 - **Protected Ranges** to prevent accidental manual fat-fingering, layered on top of Sheet-wide Edit access:
   - `Registrations` (the RZ-synced master roster) — protected so only registrar/admin can edit directly; workers only ever read it via the app.
@@ -266,11 +266,11 @@ No `DayOf_Payments` or `DayOf_WalkIns` in this project — confirmed out of scop
 ## Pre-Event Checklist
 
 - [x] `Registrations` populated from real RZ export(s), spot-checked against source
-- [ ] Google Group created, all check-in workers added, dry-run OAuth consent completed by each
+- [ ] All check-in workers added individually via Sheet Share (or via Google Group, if used as the alternate method), dry-run OAuth consent completed by each
 - [ ] Protected ranges configured and tested against execute-as-user model with a real (non-owner) worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
 - [x] Forms/prerequisites gate — decided: will not be implemented (see Resolved Decision above)
 - [ ] Concurrency test passed at 5–7 simulated simultaneous stations
 - [ ] Deployed as Web App, **New version**, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments` before go-live
-- [ ] Post-event: remove all workers from the Google Group to revoke access
+- [ ] Post-event: remove each worker's individual Share access (or remove all workers from the Google Group, if that method was used) to revoke access

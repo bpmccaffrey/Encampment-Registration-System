@@ -19,7 +19,7 @@ The spreadsheet also has an **Encampment → Sync RZ Export** menu item to merge
 
 No install required — this is just a web page.
 
-1. Ask your event admin for the **web app URL** and confirm you've been added to the check-in Google Group (this grants the **Edit access to the master Sheet** the app needs to save your work).
+1. Ask your event admin for the **web app URL** and confirm you've been given **Edit access to the master Sheet** (added individually via Share, or via the check-in Google Group if your admin used that method) — the app needs this to save your work.
 2. Open the URL and sign in with your `mawg.cap.gov` Google account if prompted. The first time you open it, Google will ask you to authorize the script — approve it.
 3. Each page shows a **"Signed in as ..."** line near the top — that's the identity that gets recorded on everything you check in, change, or assign. There's no name field to fill in yourself.
 4. Bookmark the specific screen you'll be using at your station (see the table above for URLs), or start from `?page=home` and use the nav bar to jump between screens.
@@ -104,7 +104,7 @@ clasp push
 ## Access Control
 
 - Workers need **Edit access** to the master Sheet (the script runs as the accessing user).
-- Share via a Google Group, not individual emails — revocation after the event is one action.
+- **Primary method: add each worker individually** via the Sheet's Share dialog. A Google Group is available as an alternate method for adding a large, stable batch of workers at once, with one-action revocation — but individual Share access is the default.
 - The `Registrations` and `RoomGenderConfig` tabs should have Protected Ranges so only registrar/admin can edit them directly.
 
 ## Key Design Rules (short version)
@@ -122,11 +122,11 @@ Full architecture documentation, concurrency notes, and open decisions are in `C
 ## Pre-Event Checklist
 
 - [x] `Registrations` populated from real RZ export(s) and spot-checked
-- [ ] Google Group created; all check-in workers added; each worker completes OAuth consent dry-run
+- [ ] All check-in workers added individually via Sheet Share (or via Google Group, if used as the alternate method); each worker completes OAuth consent dry-run
 - [ ] Protected ranges configured and tested with a non-owner worker account
 - [ ] `RoomGenderConfig` populated once building layouts are finalized
 - [x] Forms/prerequisites gate — decided: will not be implemented
 - [ ] Concurrency test completed at 5–7 simultaneous simulated stations
 - [ ] Deployed as Web App, New version, tested in Chrome and Safari
 - [ ] Test rows cleared from `DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments`
-- [ ] Post-event: remove all workers from the Google Group
+- [ ] Post-event: remove each worker's individual Share access (or remove all workers from the Google Group, if that method was used)
