@@ -61,6 +61,14 @@
     #ratioBar.loading { background: #e9ecef; color: #495057; }
     #ratioValue   { font-size: 22px; }
     #ratioCounts  { font-size: 14px; font-weight: normal; opacity: 0.8; flex: 1; }
+    #visitorStat {
+      font-size: 13px;
+      font-weight: normal;
+      padding: 4px 10px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 12px;
+      white-space: nowrap;
+    }
     #refreshBtn {
       padding: 6px 14px;
       background: rgba(0,0,0,0.12);
@@ -176,6 +184,7 @@
 <div id="ratioBar" class="loading">
   <div id="ratioValue">Loading&hellip;</div>
   <div id="ratioCounts"></div>
+  <div id="visitorStat" title="Visitors are not part of the cadet:senior ratio"></div>
   <button id="refreshBtn" onclick="refreshDashboard()" title="Refresh now">&#8635; Refresh</button>
 </div>
 
@@ -219,6 +228,7 @@
     renderRatio(data.ratio);
     renderCards(data.statuses);
     renderExcessive(data.excessive);
+    renderVisitorStat(data.visitorsOnSite);
 
     // Auto-refresh every 30 s — matches the Status Roster ratio refresh cadence.
     clearInterval(refreshTimer);
@@ -237,9 +247,17 @@
         renderRatio(data.ratio);
         renderCards(data.statuses);
         renderExcessive(data.excessive);
+        renderVisitorStat(data.visitorsOnSite);
       })
       .withFailureHandler(function() {}) // silent on refresh failure
       .getDashboardData();
+  }
+
+  // ── Visitors ───────────────────────────────────────────────────────────────
+  // Not part of the cadet:senior ratio — shown as a separate stat.
+  function renderVisitorStat(count) {
+    document.getElementById('visitorStat').textContent =
+      count + (count === 1 ? ' visitor' : ' visitors') + ' on site';
   }
 
   // ── Ratio ──────────────────────────────────────────────────────────────────

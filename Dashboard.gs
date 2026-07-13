@@ -84,6 +84,8 @@ function getDashboardData() {
       return (b.hours * 60 + b.minutes) - (a.hours * 60 + a.minutes);
     });
 
+    var visitorsOnSite = countVisitorsOnSite_(ss);
+
     var ratio, ok;
     if (seniorsPresent === 0) {
       ratio = null;
@@ -94,12 +96,32 @@ function getDashboardData() {
     }
 
     return {
-      ratio:     { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok },
-      statuses:  statuses,
-      excessive: excessive
+      ratio:          { cadetsPresent: cadetsPresent, seniorsPresent: seniorsPresent, ratio: ratio, ok: ok },
+      statuses:       statuses,
+      excessive:      excessive,
+      visitorsOnSite: visitorsOnSite
     };
 
   } catch (e) {
     return { error: e.message };
   }
+}
+
+// Counts VisitorLog rows with no CheckOutTimestamp — visitors currently on
+// site. Reuses tsToString_ (Visitors.gs) for the same Date-or-string handling
+// used at check-in/out, so a blank checkout reads the same way everywhere.
+function countVisitorsOnSite_(ss) {
+  var sheet = ss.getSheetByName(VISITOR_LOG_SHEET);
+  if (!sheet || sheet.getLastRow() <= 1) return 0;
+
+  var data   = sheet.getDataRange().getValues();
+  var colMap = buildColMap_(data[0]);
+  var count  = 0;
+
+  for (var r = 1; r < data.length; r++) {
+    var vid = String(data[r][colMap['VisitorID']] || '').trim();
+    if (!vid) continue;
+    if (!tsToString_(data[r][colMap['CheckOutTimestamp']])) count++;
+  }
+  return count;
 }
