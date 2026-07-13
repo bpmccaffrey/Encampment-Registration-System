@@ -15,6 +15,15 @@ A Google Apps Script web app backed by a Google Sheet for managing in-person reg
 
 The spreadsheet also has an **Encampment → Sync RZ Export** menu item to merge `.xlsx` exports from the CAP Registration Zone into the master roster.
 
+## Using the App (Check-In Staff)
+
+No install required — this is just a web page.
+
+1. Ask your event admin for the **web app URL** and confirm you've been added to the check-in Google Group (this grants the **Edit access to the master Sheet** the app needs to save your work).
+2. Open the URL and sign in with your `mawg.cap.gov` Google account if prompted. The first time you open it, Google will ask you to authorize the script — approve it.
+3. Each page shows a **"Signed in as ..."** line near the top — that's the identity that gets recorded on everything you check in, change, or assign. There's no name field to fill in yourself.
+4. Bookmark the specific screen you'll be using at your station (see the table above for URLs), or start from `?page=home` and use the nav bar to jump between screens.
+
 ## Tech Stack
 
 - **Runtime:** Google Apps Script (V8), bound to a Google Sheet
@@ -44,9 +53,13 @@ SCHEMA.md             — Full column-level schema for all 8 sheet tabs
 CLAUDE.md             — Architecture decisions and design rationale
 ```
 
-`.clasp.json` is gitignored — it contains the bound script ID and must be recreated locally (see Setup).
+`.clasp.json` is gitignored — it contains the bound script ID and must be recreated locally (see Local Setup below).
 
-## Local Setup
+## Local Setup (Developers)
+
+**Prerequisites:** a Google Workspace account with access to Apps Script, Node.js/npm (for clasp), and either edit access to the existing bound Apps Script project or a fresh Google Sheet of your own to bind one to.
+
+If you're not working against the real event Sheet, **set up a throwaway test Sheet instead** — never test locking/concurrency changes against the production event Sheet (see `CLAUDE.md` → Git & Versioning Conventions). To create a fresh test project: make a new Google Sheet, then Extensions → Apps Script to create and bind a new script to it (see `CLAUDE.md` → Initial Project Setup for the full one-time sequence, including enabling the Drive API below).
 
 1. **Clone the repo** and install clasp globally if you haven't:
    ```
@@ -64,13 +77,17 @@ CLAUDE.md             — Architecture decisions and design rationale
    ```
    The script ID comes from the Apps Script editor URL: `script.google.com/home/projects/<scriptId>/edit`.
 
-3. **Push code:**
+3. **Enable the Drive API** on that Apps Script project (editor → Services → + → Drive API v3). Required for the `.xlsx` → Google Sheets conversion in the RZ sync — without it, syncing an export fails.
+
+4. **Push code:**
    ```
    clasp push
    ```
    Answer `y` if prompted about overwriting the manifest.
 
-4. **Deploy:** In the Apps Script editor → Deploy → Manage deployments → Edit → **New version** → Deploy. Always use New Version — saving and pushing alone does not update a live deployment.
+5. **Deploy:** In the Apps Script editor → Deploy → Manage deployments → Edit → **New version** → Deploy. Always use New Version — saving and pushing alone does not update a live deployment. Copy the **Web app URL** from that dialog; that's the link you open to use the app (see Using the App above).
+
+6. **First open:** visiting the web app URL (or opening the bound Sheet) will prompt a one-time Google OAuth consent screen — approve it. Most Sheet tabs (`DayOf_CheckIns`, `StatusLog`, `VisitorLog`, `Assignments`, `Sync Log`) are created automatically on first write, so an empty new Sheet is fine to start from. `Registrations` is created by running a sync (Encampment → Sync RZ Export). `RoomGenderConfig` is the one tab nothing creates automatically — add it by hand (columns: `Building`, `Room`, `AllowedGender`, per `SCHEMA.md`) once building layouts are known; it's optional and the app runs fine without it.
 
 ## Development Workflow
 
