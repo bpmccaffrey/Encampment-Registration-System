@@ -71,7 +71,7 @@ function processAssignmentsImport(filename, csvText) {
     }
 
     var assignSheet = getOrCreateSheet_(ss, ASSIGNMENTS_SHEET,
-      ['CAPID', 'Flight', 'Building', 'Room', 'LastUpdated', 'UpdatedBy']);
+      ['CAPID', 'Flight', 'Building', 'Room', 'Identifier', 'LastUpdated', 'UpdatedBy']);
     var existingData = assignSheet.getDataRange().getValues();
     var aColMap       = buildColMap_(existingData[0]);
 
@@ -111,8 +111,9 @@ function processAssignmentsImport(filename, csvText) {
         return;
       }
 
-      var newRow = [capid, flight, building, room, now, workerEmail];
-
+      // Written by column name, not fixed position — the sheet may carry columns
+      // this import doesn't manage (e.g. Identifier, set only from AssignmentsPage.html).
+      // A CSV-driven update must never blank out those out-of-band values.
       if (capid in existingByCapid) {
         var idx         = existingByCapid[capid];
         var existingRow = finalData[idx];
@@ -120,7 +121,13 @@ function processAssignmentsImport(filename, csvText) {
                    || String(existingRow[aColMap['Building']] || '') !== building
                    || String(existingRow[aColMap['Room']]     || '') !== room;
         if (changed) {
-          finalData[idx] = newRow;
+          var updatedRow = existingRow.slice(); // preserve columns this import doesn't manage
+          updatedRow[aColMap['Flight']]     = flight;
+          updatedRow[aColMap['Building']]   = building;
+          updatedRow[aColMap['Room']]       = room;
+          updatedRow[aColMap['LastUpdated']] = now;
+          updatedRow[aColMap['UpdatedBy']]   = workerEmail;
+          finalData[idx] = updatedRow;
           updated++;
           logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Updated', workerEmail, filename]);
         } else {
@@ -128,6 +135,13 @@ function processAssignmentsImport(filename, csvText) {
           logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Skipped - unchanged', workerEmail, filename]);
         }
       } else {
+        var newRow = new Array(existingData[0].length).fill('');
+        newRow[aColMap['CAPID']]       = capid;
+        newRow[aColMap['Flight']]      = flight;
+        newRow[aColMap['Building']]    = building;
+        newRow[aColMap['Room']]        = room;
+        newRow[aColMap['LastUpdated']] = now;
+        newRow[aColMap['UpdatedBy']]   = workerEmail;
         finalData.push(newRow);
         existingByCapid[capid] = finalData.length - 1; // guard against duplicate CAPIDs within the same file
         added++;
