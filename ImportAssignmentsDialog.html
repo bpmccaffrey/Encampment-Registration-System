@@ -29,8 +29,10 @@
   </style>
 </head>
 <body>
-  <p>Select a CSV with <code>CAPID, Flight, Building, Room, LastUpdated, SourceTab</code>
-     columns to merge into the Assignments sheet, matched by CAPID.</p>
+  <p>Select a CSV with <code>CAPID, Flight, Building, Room</code> columns (required) to
+     merge into the Assignments sheet, matched by CAPID. <code>Identifier, LastUpdated,
+     SourceTab</code> are optional — if the file has no <code>Identifier</code> column,
+     existing Identifier values are left untouched.</p>
   <input type="file" id="fileInput" accept=".csv">
   <button id="importBtn" onclick="startImport()">Import</button>
   <div id="status"></div>

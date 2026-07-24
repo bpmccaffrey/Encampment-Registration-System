@@ -198,6 +198,7 @@ One row **per CSV row processed**, not one row per import run — unlike `Sync L
 | Flight | string | Value from the CSV row |
 | Building | string | Value from the CSV row |
 | Room | string | Value from the CSV row |
+| Identifier | string | Value from the CSV row, if the CSV had an `Identifier` column — blank/absent-column cases are recorded as an empty cell either way; see notes below for how those two differ in `Assignments` itself |
 | SourceTab | string | Carried through from the CSV for audit only — never written to `Assignments` |
 | CSVLastUpdated | string | The CSV row's own `LastUpdated` value, carried through for audit only |
 | Action | string | `Added`, `Updated`, `Skipped - unchanged`, or `Skipped - unknown CAPID` |
@@ -205,8 +206,10 @@ One row **per CSV row processed**, not one row per import run — unlike `Sync L
 | SourceFile | string | Uploaded filename |
 
 - The CSV's own `LastUpdated`/`SourceTab` columns are **never** written into `Assignments.LastUpdated`/`Assignments.UpdatedBy` — those two always reflect the import itself (import time + importing user's email), consistent with how `saveAssignment()` stamps every other write. The CSV's provenance data lives only in this log.
-- Update rule matches the RZ sync's standard rule: new CAPID → append, existing CAPID with a changed `Flight`/`Building`/`Room` → update in place, identical → skip. A CAPID not found in `Registrations` is skipped with a warning rather than creating an orphan `Assignments` row.
+- Update rule matches the RZ sync's standard rule: new CAPID → append, existing CAPID with a changed `Flight`/`Building`/`Room`/`Identifier` → update in place, identical → skip. A CAPID not found in `Registrations` is skipped with a warning rather than creating an orphan `Assignments` row.
 - Whole-import write is wrapped in `LockService`, same as every other write path in this project — the bulk import can race against a concurrent single-row `saveAssignment()` call from a staff member using `AssignmentsPage.html` at the same time.
+- **`Identifier` is optional in the CSV, unlike `Flight`/`Building`/`Room`.** If the CSV has an `Identifier` column, that row's value (including blank, which clears it) is written to `Assignments.Identifier` exactly like the other three fields. If the CSV has **no** `Identifier` column at all, `Assignments.Identifier` is left untouched for every row — this log's `Identifier` cell is then simply blank for that import, since there was nothing to record. If the CSV *does* carry `Identifier` values but the live `Assignments` sheet doesn't have that column yet, the import adds one warning (not per-row) and skips writing Identifier entirely for that run rather than silently dropping the data — add the column manually first (see Pre-Event Checklist in `CLAUDE.md`), then re-import.
+- This log sheet auto-migrates: if it already exists from before the `Identifier` column existed (9 columns, no `Identifier`), the import adds an `Identifier` header cell at the end on its next run rather than misaligning existing columns — existing rows keep their blank cell there, new rows populate it.
 
 ---
 
