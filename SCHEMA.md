@@ -187,6 +187,29 @@ Same design as the existing `SyncEventReport.gs`: `Sync Log` records timestamp/a
 
 ---
 
+## `AssignmentImportLog` (append-only, written by the CSV Assignments import)
+
+One row **per CSV row processed**, not one row per import run — unlike `Sync Log`. This is deliberate: the source CSV's `SourceTab` and `LastUpdated` columns can differ row-to-row (the whole point of that CSV shape is tolerating a merge of multiple source tabs — see Multi-Source RZ Merge Design in `CLAUDE.md`), so a single per-run summary row would lose that provenance. Menu: **Encampment → Import Assignments CSV…**, `ImportAssignments.gs` + `ImportAssignmentsDialog.html`.
+
+| Column | Type | Notes |
+|---|---|---|
+| Timestamp | string | Import time, not the CSV's own `LastUpdated` value |
+| CAPID | string | |
+| Flight | string | Value from the CSV row |
+| Building | string | Value from the CSV row |
+| Room | string | Value from the CSV row |
+| SourceTab | string | Carried through from the CSV for audit only — never written to `Assignments` |
+| CSVLastUpdated | string | The CSV row's own `LastUpdated` value, carried through for audit only |
+| Action | string | `Added`, `Updated`, `Skipped - unchanged`, or `Skipped - unknown CAPID` |
+| ImportedBy | string | Google account email of whoever ran the import — same `getActiveUserEmail_()` attribution as every other write in this app |
+| SourceFile | string | Uploaded filename |
+
+- The CSV's own `LastUpdated`/`SourceTab` columns are **never** written into `Assignments.LastUpdated`/`Assignments.UpdatedBy` — those two always reflect the import itself (import time + importing user's email), consistent with how `saveAssignment()` stamps every other write. The CSV's provenance data lives only in this log.
+- Update rule matches the RZ sync's standard rule: new CAPID → append, existing CAPID with a changed `Flight`/`Building`/`Room` → update in place, identical → skip. A CAPID not found in `Registrations` is skipped with a warning rather than creating an orphan `Assignments` row.
+- Whole-import write is wrapped in `LockService`, same as every other write path in this project — the bulk import can race against a concurrent single-row `saveAssignment()` call from a staff member using `AssignmentsPage.html` at the same time.
+
+---
+
 ## Explicitly Not Present in This Project
 
 - No `DayOf_Payments` — no money changes hands at this event.
