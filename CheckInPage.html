@@ -227,6 +227,7 @@
         <div><div class="f-label">Flight</div><div class="f-value" id="fFlight"></div></div>
         <div><div class="f-label">Building</div><div class="f-value" id="fBuilding"></div></div>
         <div><div class="f-label">Room</div><div class="f-value" id="fRoom"></div></div>
+        <div><div class="f-label">Identifier</div><div class="f-value" id="fIdentifier"></div></div>
       </div>
       <label for="notesField">Notes <span style="font-weight:normal;color:#868e96">(optional)</span></label>
       <textarea id="notesField" placeholder="e.g. separate flight, medical note&#10;Leave blank if none."></textarea>
@@ -320,7 +321,8 @@
         + 'onclick="selectCadet(\'' + c.capid + '\')" onkeydown="onResultKey(event,\'' + c.capid + '\')">'
         + '<span class="r-name">' + esc(c.nameLast) + ', ' + esc(c.nameFirst) + '</span>'
         + '<span class="badge t-' + c.attendeeType + '">' + esc(EVENT_LABELS[c.attendeeType] || c.attendeeType) + '</span>'
-        + '<span class="r-meta">CAPID&nbsp;' + esc(c.capid) + ' &middot; Unit&nbsp;' + esc(c.unit) + '</span>'
+        + '<span class="r-meta">CAPID&nbsp;' + esc(c.capid) + ' &middot; Unit&nbsp;' + esc(c.unit)
+        + (c.identifier ? ' &middot; ID&nbsp;' + esc(c.identifier) : '') + '</span>'
         + '<span class="r-status ' + (isIn ? 'r-in' : 'r-out') + '">'
         + (isIn ? '&#10003;&nbsp;' + esc(checkedInCAPIDs[c.capid]) : '&mdash;') + '</span>'
         + '</div>';
@@ -365,9 +367,10 @@
     setField('fCapid',     c.capid,              false);
     setField('fUnit',      c.unit,               false);
     setField('fRegStatus', c.registrationStatus, false);
-    setField('fFlight',    c.flight,             true);
-    setField('fBuilding',  c.building,           true);
-    setField('fRoom',      c.room,               true);
+    setField('fFlight',     c.flight,             true);
+    setField('fBuilding',   c.building,           true);
+    setField('fRoom',       c.room,               true);
+    setField('fIdentifier', c.identifier,         true);
 
     document.getElementById('notesField').value = '';
     hideBanner();

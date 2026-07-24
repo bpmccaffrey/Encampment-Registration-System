@@ -23,6 +23,19 @@ function getRosterPageData() {
     var statusMap = buildStatusMap_(ss);
     var ratio     = computeRatio_(statusMap, regData, regColMap);
 
+    // Assignments join — read-only here; Identifier is only ever edited on the
+    // Assignments screen (Assignments.gs), this just surfaces the current value.
+    var identifierByCAPID = {};
+    var assignSheet = ss.getSheetByName('Assignments');
+    if (assignSheet && assignSheet.getLastRow() > 1) {
+      var aData   = assignSheet.getDataRange().getValues();
+      var aColMap = buildColMap_(aData[0]);
+      for (var r = 1; r < aData.length; r++) {
+        var id = String(aData[r][aColMap['CAPID']] || '').trim();
+        if (id) identifierByCAPID[id] = String(aData[r][aColMap['Identifier']] || '');
+      }
+    }
+
     var roster = [];
     for (var r = 1; r < regData.length; r++) {
       var row          = regData[r];
@@ -39,7 +52,8 @@ function getRosterPageData() {
         attendeeType:  attendeeType,
         currentStatus: s.status,
         lastChange:    s.lastChange,
-        lastChangedBy: s.lastChangedBy
+        lastChangedBy: s.lastChangedBy,
+        identifier:    identifierByCAPID[capid] || ''
       });
     }
 

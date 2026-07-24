@@ -137,11 +137,12 @@ One row per CAPID who has any assignment. Editable pre-event and day-of by cadet
 | Flight | string | Applies to student cadets; cadet cadre/seniors may be tagged as leader/support for a flight |
 | Building | string | Independent of Flight — no inference between the two |
 | Room | string | Building + Room only — **no bunk-level assignment** |
+| Identifier | string | Free-text reference field, sourced from an external CSV and typed in manually by staff on the Assignments screen — not a match key, not validated, purely informational. Displayed read-only on Check-In and Status Roster (joined by CAPID); editable only on Assignments. |
 | LastUpdated | string | Timestamp |
 | UpdatedBy | string | Google account email of whoever saved the assignment — captured automatically server-side via `Session.getActiveUser().getEmail()`, not typed by staff |
 
-- **Blank `Building`/`Room` is a normal, expected state** for many senior members — never display or treat this as missing/error data.
-- `Flight`, `Building`, and `Room` are **independently set** — no formula connects them to each other or to `AttendeeType`.
+- **Blank `Building`/`Room`/`Identifier` is a normal, expected state** for many attendees — never display or treat this as missing/error data.
+- `Flight`, `Building`, `Room`, and `Identifier` are **independently set** — no formula connects them to each other or to `AttendeeType`.
 - **No building/room capacity or availability modeling** — explicitly out of scope, with one bounded exception: a simple 2-person-per-room headcount cap, i.e. 2 bunks per room (see below). All room-assignment checks below (gender, occupancy, cadet/senior pairing) are warning-only — none of them block a save.
 
 ### Gender mismatch check (warning-only, applied at save time)

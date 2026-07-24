@@ -367,6 +367,7 @@
         <th>Flight</th>
         <th>Building</th>
         <th>Room</th>
+        <th>Identifier</th>
       </tr>
     </thead>
     <tbody id="assignBody"></tbody>
@@ -393,6 +394,10 @@
     <div class="edit-field">
       <label for="inputRoom">Room</label>
       <input id="inputRoom" type="text" placeholder="e.g. 101" autocomplete="off">
+    </div>
+    <div class="edit-field">
+      <label for="inputIdentifier">Identifier</label>
+      <input id="inputIdentifier" type="text" placeholder="e.g. external ref" autocomplete="off">
     </div>
     <button id="reviewBtn" onclick="openConfirmModal()">Review &amp; Save</button>
   </div>
@@ -527,6 +532,7 @@
         + '<td class="td-assign">' + (p.flight   ? esc(p.flight)   : '<span class="unset">—</span>') + '</td>'
         + '<td class="td-assign">' + (p.building ? esc(p.building) : '<span class="unset">—</span>') + '</td>'
         + '<td class="td-assign">' + (p.room     ? esc(p.room)     : '<span class="unset">—</span>') + '</td>'
+        + '<td class="td-assign">' + (p.identifier ? esc(p.identifier) : '<span class="unset">—</span>') + '</td>'
         + '</tr>';
     }).join('');
   }
@@ -546,9 +552,10 @@
     document.getElementById('editMeta').textContent =
       'CAPID ' + person.capid + ' · Unit ' + person.unit + ' · ' + (typeLabel[person.attendeeType] || person.attendeeType);
 
-    document.getElementById('inputFlight').value   = person.flight;
-    document.getElementById('inputBuilding').value = person.building;
-    document.getElementById('inputRoom').value     = person.room;
+    document.getElementById('inputFlight').value     = person.flight;
+    document.getElementById('inputBuilding').value   = person.building;
+    document.getElementById('inputRoom').value       = person.room;
+    document.getElementById('inputIdentifier').value = person.identifier;
 
     document.getElementById('editPanel').style.display = 'block';
   }
@@ -564,9 +571,10 @@
     var person = allPeople.find(function(p) { return p.capid === selectedCapid; });
     if (!person) return;
 
-    var flight   = document.getElementById('inputFlight').value.trim();
-    var building = document.getElementById('inputBuilding').value.trim();
-    var room     = document.getElementById('inputRoom').value.trim();
+    var flight     = document.getElementById('inputFlight').value.trim();
+    var building   = document.getElementById('inputBuilding').value.trim();
+    var room       = document.getElementById('inputRoom').value.trim();
+    var identifier = document.getElementById('inputIdentifier').value.trim();
 
     // Populate person details — the "one glance" confirmation required before every save
     document.getElementById('pdName').textContent   = person.nameFirst + ' ' + person.nameLast;
@@ -580,6 +588,7 @@
     if (building && room)  parts.push('Room: <strong>' + esc(building) + ' / ' + esc(room) + '</strong>');
     else if (building)     parts.push('Building: <strong>' + esc(building) + '</strong>');
     else if (room)         parts.push('Room: <strong>' + esc(room) + '</strong> (no building)');
+    if (identifier)        parts.push('Identifier: <strong>' + esc(identifier) + '</strong>');
     document.getElementById('assignmentSummary').innerHTML =
       parts.length ? 'Saving: ' + parts.join(' &nbsp;·&nbsp; ') : '<em>No assignment values entered — will clear existing assignment.</em>';
 
@@ -650,14 +659,15 @@
     document.getElementById('cancelBtn').disabled = true;
     document.getElementById('modalResultBanner').style.display = 'none';
 
-    var flight   = document.getElementById('inputFlight').value.trim();
-    var building = document.getElementById('inputBuilding').value.trim();
-    var room     = document.getElementById('inputRoom').value.trim();
+    var flight     = document.getElementById('inputFlight').value.trim();
+    var building   = document.getElementById('inputBuilding').value.trim();
+    var room       = document.getElementById('inputRoom').value.trim();
+    var identifier = document.getElementById('inputIdentifier').value.trim();
 
     google.script.run
       .withSuccessHandler(onSaveDone)
       .withFailureHandler(onSaveError)
-      .saveAssignment(selectedCapid, flight, building, room);
+      .saveAssignment(selectedCapid, flight, building, room, identifier);
   }
 
   function onSaveDone(result) {
@@ -674,9 +684,10 @@
     // Update local data so the table reflects the change immediately
     var person = allPeople.find(function(p) { return p.capid === selectedCapid; });
     if (person) {
-      person.flight   = document.getElementById('inputFlight').value.trim();
-      person.building = document.getElementById('inputBuilding').value.trim();
-      person.room     = document.getElementById('inputRoom').value.trim();
+      person.flight     = document.getElementById('inputFlight').value.trim();
+      person.building   = document.getElementById('inputBuilding').value.trim();
+      person.room       = document.getElementById('inputRoom').value.trim();
+      person.identifier = document.getElementById('inputIdentifier').value.trim();
     }
     renderTable();
 
