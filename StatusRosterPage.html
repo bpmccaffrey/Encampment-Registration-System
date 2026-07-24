@@ -317,6 +317,7 @@
         <th>Name</th>
         <th>CAPID</th>
         <th>Unit</th>
+        <th>Identifier</th>
         <th>Type</th>
         <th>Status</th>
         <th>Changed</th>
@@ -480,6 +481,7 @@
         + '<td class="td-name">' + esc(p.nameLast) + ', ' + esc(p.nameFirst) + '</td>'
         + '<td class="td-meta">' + esc(p.capid) + '</td>'
         + '<td class="td-meta">' + esc(p.unit) + '</td>'
+        + '<td class="td-meta">' + (p.identifier ? esc(p.identifier) : '&mdash;') + '</td>'
         + '<td><span class="badge t-' + p.attendeeType + '">' + typeLbl + '</span></td>'
         + '<td><span class="badge s-' + esc(p.currentStatus) + '">' + esc(p.currentStatus) + '</span></td>'
         + '<td class="td-meta">' + esc(p.lastChange) + '</td>'
@@ -503,7 +505,8 @@
 
     document.getElementById('panelName').textContent = person.nameFirst + ' ' + person.nameLast;
     document.getElementById('panelMeta').textContent =
-      'CAPID ' + person.capid + ' · Unit ' + person.unit;
+      'CAPID ' + person.capid + ' · Unit ' + person.unit +
+      (person.identifier ? ' · ID ' + person.identifier : '');
 
     var curBadge = document.getElementById('panelCurrentBadge');
     curBadge.textContent = person.currentStatus;

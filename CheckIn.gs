@@ -34,9 +34,10 @@ function getCheckInPageData() {
         var id = String(aData[r][aColMap['CAPID']] || '').trim();
         if (id) {
           assignByCAPID[id] = {
-            flight:   String(aData[r][aColMap['Flight']]   || ''),
-            building: String(aData[r][aColMap['Building']] || ''),
-            room:     String(aData[r][aColMap['Room']]     || '')
+            flight:     String(aData[r][aColMap['Flight']]     || ''),
+            building:   String(aData[r][aColMap['Building']]   || ''),
+            room:       String(aData[r][aColMap['Room']]       || ''),
+            identifier: String(aData[r][aColMap['Identifier']] || '')
           };
         }
       }
@@ -66,7 +67,7 @@ function getCheckInPageData() {
       if (STUDENT_CADET_TYPES.indexOf(String(regData[r][typeIdx] || '').trim()) === -1) continue;
       var capid = String(regData[r][regColMap[CAPID_COL]] || '').trim();
       if (!capid) continue;
-      var assign = assignByCAPID[capid] || { flight: '', building: '', room: '' };
+      var assign = assignByCAPID[capid] || { flight: '', building: '', room: '', identifier: '' };
       cadets.push({
         capid:              capid,
         nameLast:           String(regData[r][regColMap['NameLast']]            || ''),
@@ -76,7 +77,8 @@ function getCheckInPageData() {
         registrationStatus: String(regData[r][regColMap['RegistrationStatus']] || ''),
         flight:             assign.flight,
         building:           assign.building,
-        room:               assign.room
+        room:               assign.room,
+        identifier:         assign.identifier
       });
     }
 

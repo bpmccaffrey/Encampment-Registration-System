@@ -30,9 +30,10 @@ function getAssignmentPageData() {
         var id = String(aData[r][aColMap['CAPID']] || '').trim();
         if (id) {
           assignByCAPID[id] = {
-            flight:   String(aData[r][aColMap['Flight']]   || ''),
-            building: String(aData[r][aColMap['Building']] || ''),
-            room:     String(aData[r][aColMap['Room']]     || '')
+            flight:     String(aData[r][aColMap['Flight']]     || ''),
+            building:   String(aData[r][aColMap['Building']]   || ''),
+            room:       String(aData[r][aColMap['Room']]       || ''),
+            identifier: String(aData[r][aColMap['Identifier']] || '')
           };
         }
       }
@@ -44,7 +45,7 @@ function getAssignmentPageData() {
       var capid        = String(row[regColMap[CAPID_COL]]       || '').trim();
       var attendeeType = String(row[regColMap['AttendeeType']]  || '').trim();
       if (!capid || !attendeeType) continue;
-      var a = assignByCAPID[capid] || { flight: '', building: '', room: '' };
+      var a = assignByCAPID[capid] || { flight: '', building: '', room: '', identifier: '' };
       people.push({
         capid:        capid,
         nameLast:     String(row[regColMap['NameLast']]  || ''),
@@ -54,7 +55,8 @@ function getAssignmentPageData() {
         attendeeType: attendeeType,
         flight:       a.flight,
         building:     a.building,
-        room:         a.room
+        room:         a.room,
+        identifier:   a.identifier
       });
     }
 
@@ -183,11 +185,12 @@ function checkAssignment(capid, building, room) {
 // occupancy) are advisory and were already shown to staff before they confirmed.
 // Upserts: updates the existing row if the CAPID already has one, appends otherwise.
 
-function saveAssignment(capid, flight, building, room) {
-  capid    = String(capid    || '').trim();
-  flight   = String(flight   || '').trim();
-  building = String(building || '').trim();
-  room     = String(room     || '').trim();
+function saveAssignment(capid, flight, building, room, identifier) {
+  capid      = String(capid      || '').trim();
+  flight     = String(flight     || '').trim();
+  building   = String(building   || '').trim();
+  room       = String(room       || '').trim();
+  identifier = String(identifier || '').trim();
   var workerName = getActiveUserEmail_();
 
   if (!capid) {
@@ -214,7 +217,7 @@ function saveAssignment(capid, flight, building, room) {
 
     var now         = Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyy-MM-dd HH:mm:ss');
     var assignSheet = getOrCreateSheet_(ss, ASSIGNMENTS_SHEET,
-      ['CAPID', 'Flight', 'Building', 'Room', 'LastUpdated', 'UpdatedBy']);
+      ['CAPID', 'Flight', 'Building', 'Room', 'Identifier', 'LastUpdated', 'UpdatedBy']);
 
     var data     = assignSheet.getDataRange().getValues();
     var colMap   = buildColMap_(data[0]);
@@ -226,7 +229,18 @@ function saveAssignment(capid, flight, building, room) {
       }
     }
 
-    var rowData = [capid, flight, building, room, now, workerName];
+    // Written by column name, not fixed position, so this still lands correctly
+    // even on a pre-existing sheet whose header order differs from the list above
+    // (e.g. Identifier added later via a manual header edit rather than at creation).
+    var rowData = new Array(Object.keys(colMap).length);
+    rowData[colMap['CAPID']]      = capid;
+    rowData[colMap['Flight']]     = flight;
+    rowData[colMap['Building']]   = building;
+    rowData[colMap['Room']]       = room;
+    if (colMap['Identifier'] !== undefined) rowData[colMap['Identifier']] = identifier;
+    rowData[colMap['LastUpdated']] = now;
+    rowData[colMap['UpdatedBy']]   = workerName;
+
     if (sheetRow > 0) {
       assignSheet.getRange(sheetRow, 1, 1, rowData.length).setValues([rowData]);
     } else {
