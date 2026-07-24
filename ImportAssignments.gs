@@ -15,6 +15,13 @@ const ASSIGNMENTS_IMPORT_LOG_SHEET = 'AssignmentImportLog';
 // preserved instead in AssignmentImportLog for audit purposes.
 const ASSIGNMENTS_CSV_REQUIRED_COLUMNS = ['CAPID', 'Flight', 'Building', 'Room'];
 
+// Identifier is optional, unlike Flight/Building/Room. If the CSV has an
+// Identifier column, its value (including blank) is written per row, same as
+// Flight/Building/Room. If the CSV has no Identifier column at all, existing
+// Identifier values are left untouched — this lets a Flight/Building/Room-only
+// re-import run safely without a staff member's manually-entered Identifier
+// getting wiped just because the file used for that particular import omitted it.
+
 function showImportAssignmentsDialog() {
   var html = HtmlService.createHtmlOutputFromFile('ImportAssignmentsDialog')
     .setWidth(500)
@@ -84,12 +91,15 @@ function processAssignmentsImport(filename, csvText) {
     var finalData    = existingData.map(function(row) { return row.slice(); });
     var logRows      = [];
     var seenInFile    = {};
+    var warnedMissingIdentifierCol = false;
 
     dataRows.forEach(function(csvRow) {
       var capid    = String(csvRow[colMap['CAPID']]    || '').trim();
       var flight   = String(csvRow[colMap['Flight']]   || '').trim();
       var building = String(csvRow[colMap['Building']] || '').trim();
       var room     = String(csvRow[colMap['Room']]     || '').trim();
+      var hasIdentifierCol = 'Identifier' in colMap;
+      var identifier      = hasIdentifierCol ? String(csvRow[colMap['Identifier']] || '').trim() : '';
       var sourceTab       = ('SourceTab' in colMap)    ? String(csvRow[colMap['SourceTab']]    || '').trim() : '';
       var csvLastUpdated  = ('LastUpdated' in colMap)  ? String(csvRow[colMap['LastUpdated']]  || '').trim() : '';
 
@@ -104,35 +114,52 @@ function processAssignmentsImport(filename, csvText) {
       }
       seenInFile[capid] = true;
 
+      // If the file carries Identifier values but the sheet has no Identifier
+      // column yet (see the pre-event checklist note in CLAUDE.md), warn once
+      // rather than silently dropping them.
+      if (hasIdentifierCol && aColMap['Identifier'] === undefined && !warnedMissingIdentifierCol) {
+        warnings.push('CSV has an Identifier column, but the Assignments sheet has no Identifier column yet — add it manually, then re-import. Identifier values were not applied.');
+        warnedMissingIdentifierCol = true;
+      }
+      var canWriteIdentifier = hasIdentifierCol && aColMap['Identifier'] !== undefined;
+
       if (!knownCapids[capid]) {
         warnings.push('CAPID ' + capid + ': not found in Registrations — skipped.');
         skipped++;
-        logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Skipped - unknown CAPID', workerEmail, filename]);
+        logRows.push({ timestamp: now, capid: capid, flight: flight, building: building, room: room,
+          identifier: identifier, sourceTab: sourceTab, csvLastUpdated: csvLastUpdated,
+          action: 'Skipped - unknown CAPID', importedBy: workerEmail, sourceFile: filename });
         return;
       }
 
       // Written by column name, not fixed position — the sheet may carry columns
-      // this import doesn't manage (e.g. Identifier, set only from AssignmentsPage.html).
+      // this import doesn't manage (e.g. Identifier, when the CSV doesn't carry it).
       // A CSV-driven update must never blank out those out-of-band values.
       if (capid in existingByCapid) {
         var idx         = existingByCapid[capid];
         var existingRow = finalData[idx];
         var changed = String(existingRow[aColMap['Flight']]   || '') !== flight
                    || String(existingRow[aColMap['Building']] || '') !== building
-                   || String(existingRow[aColMap['Room']]     || '') !== room;
+                   || String(existingRow[aColMap['Room']]     || '') !== room
+                   || (canWriteIdentifier && String(existingRow[aColMap['Identifier']] || '') !== identifier);
         if (changed) {
           var updatedRow = existingRow.slice(); // preserve columns this import doesn't manage
           updatedRow[aColMap['Flight']]     = flight;
           updatedRow[aColMap['Building']]   = building;
           updatedRow[aColMap['Room']]       = room;
+          if (canWriteIdentifier) updatedRow[aColMap['Identifier']] = identifier;
           updatedRow[aColMap['LastUpdated']] = now;
           updatedRow[aColMap['UpdatedBy']]   = workerEmail;
           finalData[idx] = updatedRow;
           updated++;
-          logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Updated', workerEmail, filename]);
+          logRows.push({ timestamp: now, capid: capid, flight: flight, building: building, room: room,
+            identifier: identifier, sourceTab: sourceTab, csvLastUpdated: csvLastUpdated,
+            action: 'Updated', importedBy: workerEmail, sourceFile: filename });
         } else {
           skipped++;
-          logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Skipped - unchanged', workerEmail, filename]);
+          logRows.push({ timestamp: now, capid: capid, flight: flight, building: building, room: room,
+            identifier: identifier, sourceTab: sourceTab, csvLastUpdated: csvLastUpdated,
+            action: 'Skipped - unchanged', importedBy: workerEmail, sourceFile: filename });
         }
       } else {
         var newRow = new Array(existingData[0].length).fill('');
@@ -140,12 +167,15 @@ function processAssignmentsImport(filename, csvText) {
         newRow[aColMap['Flight']]      = flight;
         newRow[aColMap['Building']]    = building;
         newRow[aColMap['Room']]        = room;
+        if (canWriteIdentifier) newRow[aColMap['Identifier']] = identifier;
         newRow[aColMap['LastUpdated']] = now;
         newRow[aColMap['UpdatedBy']]   = workerEmail;
         finalData.push(newRow);
         existingByCapid[capid] = finalData.length - 1; // guard against duplicate CAPIDs within the same file
         added++;
-        logRows.push([now, capid, flight, building, room, sourceTab, csvLastUpdated, 'Added', workerEmail, filename]);
+        logRows.push({ timestamp: now, capid: capid, flight: flight, building: building, room: room,
+          identifier: identifier, sourceTab: sourceTab, csvLastUpdated: csvLastUpdated,
+          action: 'Added', importedBy: workerEmail, sourceFile: filename });
       }
     });
 
@@ -174,13 +204,44 @@ function processAssignmentsImport(filename, csvText) {
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
+// logRows: array of { timestamp, capid, flight, building, room, identifier,
+// sourceTab, csvLastUpdated, action, importedBy, sourceFile }. Written by column
+// name so an older log sheet (predating the Identifier column) gets migrated in
+// place — a header cell added at the end — rather than misaligning columns.
 function appendAssignmentImportLog_(ss, logRows) {
   if (!logRows.length) return;
+
   var sheet = ss.getSheetByName(ASSIGNMENTS_IMPORT_LOG_SHEET);
   if (!sheet) {
     sheet = ss.insertSheet(ASSIGNMENTS_IMPORT_LOG_SHEET);
-    sheet.appendRow(['Timestamp', 'CAPID', 'Flight', 'Building', 'Room', 'SourceTab', 'CSVLastUpdated', 'Action', 'ImportedBy', 'SourceFile']);
+    sheet.appendRow(['Timestamp', 'CAPID', 'Flight', 'Building', 'Room', 'Identifier',
+      'SourceTab', 'CSVLastUpdated', 'Action', 'ImportedBy', 'SourceFile']);
     sheet.setFrozenRows(1);
   }
-  sheet.getRange(sheet.getLastRow() + 1, 1, logRows.length, logRows[0].length).setValues(logRows);
+
+  var colMap = buildColMap_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
+  if (colMap['Identifier'] === undefined) {
+    var nextCol = sheet.getLastColumn() + 1;
+    sheet.getRange(1, nextCol).setValue('Identifier');
+    colMap['Identifier'] = nextCol - 1;
+  }
+
+  var width = Object.keys(colMap).length;
+  var rows = logRows.map(function(entry) {
+    var row = new Array(width).fill('');
+    row[colMap['Timestamp']]      = entry.timestamp;
+    row[colMap['CAPID']]          = entry.capid;
+    row[colMap['Flight']]         = entry.flight;
+    row[colMap['Building']]       = entry.building;
+    row[colMap['Room']]           = entry.room;
+    row[colMap['Identifier']]     = entry.identifier;
+    row[colMap['SourceTab']]      = entry.sourceTab;
+    row[colMap['CSVLastUpdated']] = entry.csvLastUpdated;
+    row[colMap['Action']]         = entry.action;
+    row[colMap['ImportedBy']]     = entry.importedBy;
+    row[colMap['SourceFile']]     = entry.sourceFile;
+    return row;
+  });
+
+  sheet.getRange(sheet.getLastRow() + 1, 1, rows.length, width).setValues(rows);
 }
