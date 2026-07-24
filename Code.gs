@@ -20,6 +20,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Encampment')
     .addItem('Sync RZ Export…', 'showSyncDialog')
+    .addItem('Import Assignments CSV…', 'showImportAssignmentsDialog')
     .addToUi();
 }
 
