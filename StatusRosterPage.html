@@ -112,7 +112,15 @@
       font-size: 13px;
       width: 180px;
     }
-    #rosterSearch:focus, #statusFilter:focus { outline: none; border-color: #003087; }
+    #rosterSearch:focus, #statusFilter:focus, #flightFilter:focus { outline: none; border-color: #003087; }
+    #flightFilter {
+      padding: 5px 8px;
+      border: 1px solid #ced4da;
+      border-radius: 4px;
+      font-size: 13px;
+      background: #fff;
+      max-width: 160px;
+    }
     #refreshBtn {
       margin-left: auto;
       padding: 5px 14px;
@@ -124,6 +132,17 @@
       cursor: pointer;
     }
     #refreshBtn:hover { background: #002060; }
+    #exportBtn {
+      padding: 5px 14px;
+      background: #fff;
+      color: #003087;
+      border: 1px solid #003087;
+      border-radius: 4px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    #exportBtn:hover { background: #eef2ff; }
+    #exportBtn:disabled { opacity: 0.6; cursor: default; }
 
     /* ── Load / error messages ── */
     #loadMsg { text-align: center; padding: 50px; color: #6c757d; font-size: 15px; }
@@ -303,8 +322,12 @@
     <option value="Departed">Departed</option>
     <option value="Cancelled">Cancelled</option>
   </select>
+  <select id="flightFilter" onchange="renderTable()">
+    <option value="">All flights</option>
+  </select>
   <input id="rosterSearch" type="text" placeholder="Name or CAPID&hellip;" autocomplete="off"
     oninput="renderTable()">
+  <button id="exportBtn" onclick="exportXlsx()" title="Export the currently filtered rows">&#11015; Export .xlsx</button>
   <button id="refreshBtn" onclick="refreshRoster()">&#8635; Refresh Roster</button>
 </div>
 
@@ -317,6 +340,7 @@
         <th>Name</th>
         <th>CAPID</th>
         <th>Unit</th>
+        <th>Flight</th>
         <th>Identifier</th>
         <th>Type</th>
         <th>Status</th>
@@ -356,6 +380,7 @@
   // see server constants, so this list is kept in sync manually.
   var STUDENT_CADET_TYPES = ['STUDENT_CADET', 'ES_CADET', 'STEM_CADET'];
   var CADET_TYPES         = STUDENT_CADET_TYPES.concat(['CADET_CADRE']);
+  var TYPE_LABELS = { STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' };
 
   // ── Page load ──────────────────────────────────────────────────────────────
   google.script.run
@@ -379,6 +404,7 @@
     document.getElementById('filters').style.display   = 'flex';
     document.getElementById('tableWrap').style.display = 'block';
     updateTabCounts();
+    updateFlightFilterOptions();
     renderTable();
     if (data.ratio) renderRatio(data.ratio);
     // Refresh ratio every 30 s to stay in sync with other stations' changes.
@@ -434,10 +460,13 @@
 
   function getFilteredRoster() {
     var statusVal = document.getElementById('statusFilter').value;
+    var flightVal = document.getElementById('flightFilter').value;
     var q = document.getElementById('rosterSearch').value.trim().toLowerCase();
     return allRoster.filter(function(p) {
       if (typeFilter !== 'ALL' && p.attendeeType !== typeFilter) return false;
       if (statusVal && p.currentStatus !== statusVal) return false;
+      if (flightVal === '__BLANK__') { if (p.flight) return false; }
+      else if (flightVal && p.flight !== flightVal) return false;
       if (q) {
         var full = (p.nameFirst + ' ' + p.nameLast).toLowerCase();
         var rev  = (p.nameLast + ', ' + p.nameFirst).toLowerCase();
@@ -448,6 +477,25 @@
       }
       return true;
     });
+  }
+
+  // Rebuilds the flight dropdown from whatever flight values are actually present
+  // in the loaded roster — Flight is a free-text field set on the Assignments
+  // screen, not a fixed enum, so this can't be a static list like the type tabs.
+  // Preserves the current selection across a refresh when that value still exists.
+  function updateFlightFilterOptions() {
+    var select  = document.getElementById('flightFilter');
+    var current = select.value;
+    var seen = {};
+    allRoster.forEach(function(p) { if (p.flight) seen[p.flight] = true; });
+    var sorted = Object.keys(seen).sort();
+
+    var html = '<option value="">All flights</option>'
+      + '<option value="__BLANK__">No flight assigned</option>';
+    sorted.forEach(function(f) { html += '<option value="' + esc(f) + '">' + esc(f) + '</option>'; });
+    select.innerHTML = html;
+
+    if (current === '__BLANK__' || sorted.indexOf(current) !== -1) select.value = current;
   }
 
   var TAB_LABELS = { ALL: 'All', STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Seniors' };
@@ -476,11 +524,12 @@
 
     tbody.innerHTML = rows.map(function(p) {
       var sel      = p.capid === selectedCapid ? ' class="selected"' : '';
-      var typeLbl  = { STUDENT_CADET: 'Student', ES_CADET: 'ES Cadet', STEM_CADET: 'STEM Cadet', CADET_CADRE: 'Cadre', SENIOR_MEMBER: 'Senior' }[p.attendeeType] || p.attendeeType;
+      var typeLbl  = TYPE_LABELS[p.attendeeType] || p.attendeeType;
       return '<tr' + sel + ' data-capid="' + esc(p.capid) + '" onclick="selectPerson(\'' + p.capid + '\')">'
         + '<td class="td-name">' + esc(p.nameLast) + ', ' + esc(p.nameFirst) + '</td>'
         + '<td class="td-meta">' + esc(p.capid) + '</td>'
         + '<td class="td-meta">' + esc(p.unit) + '</td>'
+        + '<td class="td-meta">' + (p.flight ? esc(p.flight) : '&mdash;') + '</td>'
         + '<td class="td-meta">' + (p.identifier ? esc(p.identifier) : '&mdash;') + '</td>'
         + '<td><span class="badge t-' + p.attendeeType + '">' + typeLbl + '</span></td>'
         + '<td><span class="badge s-' + esc(p.currentStatus) + '">' + esc(p.currentStatus) + '</span></td>'
@@ -655,6 +704,7 @@
         if (data.error && !data.roster.length) return;
         allRoster = data.roster || [];
         updateTabCounts();
+        updateFlightFilterOptions();
         renderTable();
         if (data.ratio) renderRatio(data.ratio);
       })
@@ -663,6 +713,66 @@
         btn.textContent = '↺ Refresh Roster';
       })
       .getRosterPageData();
+  }
+
+  // ── Export (.xlsx) ─────────────────────────────────────────────────────────
+  //
+  // Exports exactly what's currently filtered/visible in the table — not the
+  // whole roster — so staff can pull e.g. just one flight's list. Apps Script
+  // can't write .xlsx directly; the server builds a throwaway Sheet and
+  // converts it (see exportRosterXlsx in StatusRoster.gs). The result comes
+  // back as base64, downloaded here via a data: URI <a download> — the same
+  // "escape the iframe" pattern this project uses elsewhere for anything that
+  // needs to leave the embedded page (see the window.open gotcha in CLAUDE.md).
+  function exportXlsx() {
+    var rows = getFilteredRoster();
+    if (!rows.length) {
+      alert('No rows match the current filters — adjust filters before exporting.');
+      return;
+    }
+
+    var payload = rows.map(function(p) {
+      return {
+        nameLast:      p.nameLast,
+        nameFirst:     p.nameFirst,
+        capid:         p.capid,
+        unit:          p.unit,
+        flight:        p.flight,
+        identifier:    p.identifier,
+        typeLabel:     TYPE_LABELS[p.attendeeType] || p.attendeeType,
+        currentStatus: p.currentStatus,
+        lastChange:    p.lastChange,
+        lastChangedBy: p.lastChangedBy
+      };
+    });
+
+    var btn = document.getElementById('exportBtn');
+    btn.disabled    = true;
+    btn.textContent = 'Exporting…';
+
+    google.script.run
+      .withSuccessHandler(function(result) {
+        btn.disabled    = false;
+        btn.textContent = '⬇ Export .xlsx';
+        if (!result.success) { alert('Export failed: ' + result.error); return; }
+        downloadBase64File(result.base64, result.filename);
+      })
+      .withFailureHandler(function(err) {
+        btn.disabled    = false;
+        btn.textContent = '⬇ Export .xlsx';
+        alert('Export failed: ' + err.message);
+      })
+      .exportRosterXlsx(payload);
+  }
+
+  function downloadBase64File(base64, filename) {
+    var mime = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    var a = document.createElement('a');
+    a.href = 'data:' + mime + ';base64,' + base64;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
   }
 
   // ── Utilities ──────────────────────────────────────────────────────────────

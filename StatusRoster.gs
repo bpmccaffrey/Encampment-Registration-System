@@ -23,16 +23,20 @@ function getRosterPageData() {
     var statusMap = buildStatusMap_(ss);
     var ratio     = computeRatio_(statusMap, regData, regColMap);
 
-    // Assignments join — read-only here; Identifier is only ever edited on the
-    // Assignments screen (Assignments.gs), this just surfaces the current value.
+    // Assignments join — read-only here; Flight and Identifier are only ever
+    // edited on the Assignments screen (Assignments.gs), this just surfaces
+    // the current values.
     var identifierByCAPID = {};
+    var flightByCAPID     = {};
     var assignSheet = ss.getSheetByName('Assignments');
     if (assignSheet && assignSheet.getLastRow() > 1) {
       var aData   = assignSheet.getDataRange().getValues();
       var aColMap = buildColMap_(aData[0]);
       for (var r = 1; r < aData.length; r++) {
         var id = String(aData[r][aColMap['CAPID']] || '').trim();
-        if (id) identifierByCAPID[id] = String(aData[r][aColMap['Identifier']] || '');
+        if (!id) continue;
+        identifierByCAPID[id] = String(aData[r][aColMap['Identifier']] || '');
+        flightByCAPID[id]     = String(aData[r][aColMap['Flight']]     || '');
       }
     }
 
@@ -53,7 +57,8 @@ function getRosterPageData() {
         currentStatus: s.status,
         lastChange:    s.lastChange,
         lastChangedBy: s.lastChangedBy,
-        identifier:    identifierByCAPID[capid] || ''
+        identifier:    identifierByCAPID[capid] || '',
+        flight:        flightByCAPID[capid]     || ''
       });
     }
 
@@ -80,6 +85,63 @@ function getRatioStats() {
     return computeRatio_(statusMap, regData, regColMap);
   } catch (e) {
     return { error: e.message };
+  }
+}
+
+// ── Roster export (.xlsx) ─────────────────────────────────────────────────────
+//
+// Exports whatever rows the client currently has filtered/visible on the page
+// (type tab, status filter, flight filter, search) — the client sends the
+// exact row set, already formatted for display, so this just lays it into a
+// throwaway Sheet and converts it. Apps Script has no native xlsx writer, so
+// the standard approach is: build a temporary spreadsheet, ask Google's own
+// export endpoint to convert it, then delete the temp file.
+
+function exportRosterXlsx(rows) {
+  var tempSs = null;
+  try {
+    if (!rows || !rows.length) {
+      return { success: false, error: 'No rows to export — adjust filters first.' };
+    }
+
+    var headers = ['Last Name', 'First Name', 'CAPID', 'Unit', 'Flight', 'Identifier',
+      'Type', 'Status', 'Changed', 'By'];
+    var data = [headers];
+    rows.forEach(function(p) {
+      data.push([
+        p.nameLast || '', p.nameFirst || '', p.capid || '', p.unit || '',
+        p.flight || '', p.identifier || '', p.typeLabel || '', p.currentStatus || '',
+        p.lastChange || '', p.lastChangedBy || ''
+      ]);
+    });
+
+    tempSs = SpreadsheetApp.create('RosterExport_' + new Date().getTime());
+    var sheet = tempSs.getSheets()[0];
+    sheet.getRange(1, 1, data.length, headers.length).setValues(data);
+    SpreadsheetApp.flush();
+
+    var fileId = tempSs.getId();
+    var url    = 'https://docs.google.com/spreadsheets/d/' + fileId + '/export?format=xlsx';
+    var token  = ScriptApp.getOAuthToken();
+    var resp   = UrlFetchApp.fetch(url, {
+      headers: { Authorization: 'Bearer ' + token },
+      muteHttpExceptions: true
+    });
+
+    if (resp.getResponseCode() !== 200) {
+      throw new Error('Export conversion failed (HTTP ' + resp.getResponseCode() + ').');
+    }
+
+    var base64   = Utilities.base64Encode(resp.getBlob().getBytes());
+    var filename = 'StatusRoster_' +
+      Utilities.formatDate(new Date(), Session.getScriptTimeZone(), 'yyyyMMdd_HHmm') + '.xlsx';
+
+    return { success: true, base64: base64, filename: filename };
+
+  } catch (e) {
+    return { success: false, error: e.message };
+  } finally {
+    if (tempSs) { try { DriveApp.getFileById(tempSs.getId()).setTrashed(true); } catch (_) {} }
   }
 }
 
