@@ -134,7 +134,7 @@ One row per CAPID who has any assignment. Editable pre-event and day-of by cadet
 | Column | Type | Notes |
 |---|---|---|
 | CAPID | string | Key |
-| Flight | string | Applies to student cadets; cadet cadre/seniors may be tagged as leader/support for a flight |
+| Flight | string | Applies to student cadets; cadet cadre/seniors may be tagged as leader/support for a flight. Displayed read-only on Status Roster (joined by CAPID, with a filter dropdown built from distinct flight values present in the roster) and on Check-In; editable only on Assignments. |
 | Building | string | Independent of Flight — no inference between the two |
 | Room | string | Building + Room only — **no bunk-level assignment** |
 | Identifier | string | Free-text reference field, sourced from an external CSV and typed in manually by staff on the Assignments screen — not a match key, not validated, purely informational. Displayed read-only on Check-In and Status Roster (joined by CAPID); editable only on Assignments. |
