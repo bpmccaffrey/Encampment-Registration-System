@@ -66,14 +66,22 @@ across all attendee types, for the duration of the encampment.
 
 1. Open `?page=roster`.
 2. Locate the attendee using the type tabs (All / Student / ES Cadet /
-   STEM Cadet / Cadre / Seniors), the status dropdown, and the search box
-   (name or CAPID). These filters combine.
+   STEM Cadet / Cadre / Seniors), the status dropdown, the flight dropdown,
+   and the search box (name or CAPID). These filters combine.
 3. Select the attendee's row. A panel opens showing their name, unit, and
    current status.
 4. Select the new status. (The current status is shown but disabled, since
    it can't be reselected.)
 5. Select **Confirm change**. The update is written immediately and the
    roster reflects it.
+
+Each row also shows the attendee's **Flight** (set on the Assignments page)
+and **Identifier**, both read-only here.
+
+**Exporting a roster:** the **Export .xlsx** button downloads whatever rows
+are currently showing — apply the type/status/flight filters or search first
+to export just a subset (e.g. one flight), or clear all filters to export
+everyone.
 
 ### Scenario reference
 
